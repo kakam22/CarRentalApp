@@ -15,6 +15,8 @@ export const StepIndicator: React.FC<StepIndicatorProps> = ({ steps, currentStep
     <View style={[styles.container, style]}>
       {/* One line runs behind all circles, from the first center to the last. */}
       <View style={styles.connector} />
+      {/* Darker segment covering the completed part of the line. */}
+      <View style={[styles.connector, styles.connectorActive, { width: currentStep * STEP_WIDTH }]} />
       {steps.map((label, index) => {
         const isActive = index <= currentStep;
         return (
@@ -49,6 +51,10 @@ const styles = StyleSheet.create({
     right: STEP_WIDTH / 2,
     height: 2,
     backgroundColor: colors.borderLight,
+  },
+  connectorActive: {
+    right: undefined,
+    backgroundColor: colors.primary,
   },
   circle: {
     width: CIRCLE_SIZE,
