@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -15,6 +16,11 @@ import { vehicleService } from '../services/vehicleService';
 import { locationService } from '../services/locationService';
 import { colors, radii, spacing, typography } from '../theme';
 import { BackendLocation, BookingDetails, Car } from '../types';
+import { computePriceBreakdown, dummyBooking } from '../data/mockCars';
+import { bookingExtras, computeExtrasCost } from '../data/extras';
+import { colors, spacing, typography } from '../theme';
+import { BookingDetails, Car } from '../types';
+import { getCars } from '../services/carService';
 
 export const BOOKING_STEPS = ['Details', 'Payment', 'Confirm'];
 
@@ -31,16 +37,15 @@ export const TripDetailsScreen: React.FC<TripDetailsScreenProps> = ({
   onBackPress,
 }) => {
   const insets = useSafeAreaInsets();
+  const [selectedExtras, setSelectedExtras] = useState<string[]>([]);
   const [car, setCar] = useState<Car | null>(null);
-  const [locations, setLocations] = useState<BackendLocation[]>([]);
-  const [selectedPickupLoc, setSelectedPickupLoc] = useState<BackendLocation | null>(null);
-  const [selectedReturnLoc, setSelectedReturnLoc] = useState<BackendLocation | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
-  // Default dates: Today and 3 days from today in YYYY-MM-DD format
-  const today = new Date();
-  const returnDateObj = new Date();
-  returnDateObj.setDate(today.getDate() + 3);
+  useEffect(() => {
+    getCars()
+      .then((cars) => setCar(cars.find((c) => c.id === carId) ?? cars[0] ?? null))
+      .catch(() => setError(true));
+  }, [carId]);
 
   const pickupDateStr = today.toISOString().split('T')[0];
   const returnDateStr = returnDateObj.toISOString().split('T')[0];
@@ -89,10 +94,23 @@ export const TripDetailsScreen: React.FC<TripDetailsScreenProps> = ({
     }
   };
 
-  const taxesAndFees = 18.5;
-  const dailyRate = car ? car.pricePerDay : 0;
-  const subtotal = dailyRate * rentalDays;
-  const total = subtotal + taxesAndFees;
+  if (!car) {
+    return (
+      <SafeAreaView edges={['top']} style={styles.container}>
+        <Header
+          leftIcon={<Ionicons name="arrow-back" size={24} color={colors.textPrimary} />}
+          onLeftPress={handleBack}
+        />
+        <Text style={{ padding: spacing.lg, color: colors.textSecondary }}>
+          {error ? 'No connection and no saved data yet.' : 'Loading...'}
+        </Text>
+      </SafeAreaView>
+    );
+  }
+
+  const breakdown = computePriceBreakdown(car.pricePerDay, booking);
+  const extrasCost = computeExtrasCost(selectedExtras, breakdown.days);
+  const total = breakdown.total + extrasCost;
 
   const handleContinue = () => {
     if (!car || !selectedPickupLoc || !selectedReturnLoc) return;

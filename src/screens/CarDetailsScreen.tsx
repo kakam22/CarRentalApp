@@ -6,27 +6,21 @@ import {
   Text,
   View,
 } from 'react-native';
+import { getCars } from '../services/carService';
+import { BookingDetails, Car } from '../types';
+import { ScrollView, StyleSheet, Text, View,} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  Feather,
-  Ionicons,
-  MaterialCommunityIcons,
-} from '@expo/vector-icons';
+import {Feather, Ionicons, MaterialCommunityIcons,} from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import {
-  Divider,
-  FeatureRow,
-  Header,
-  ImagePlaceholder,
-  InfoRow,
-  PrimaryButton,
-  SectionTitle,
-  SpecItem,
-} from '../components';
+import {Divider, FeatureRow,Header,ImagePlaceholder, InfoRow, PrimaryButton, SectionTitle, SpecItem,} from '../components';
 import { vehicleService } from '../services/vehicleService';
 import { locationService } from '../services/locationService';
 import { colors, radii, spacing, typography } from '../theme';
 import { BackendLocation, BookingDetails, Car } from '../types';
+import { Divider, FeatureRow, Header, ImagePlaceholder, InfoRow, PrimaryButton, SectionTitle, SpecItem,} from '../components';
+import { computePriceBreakdown, dummyBooking } from '../data/mockCars';
+import { colors, radii, spacing, typography } from '../theme';
+
 
 export interface CarDetailsScreenProps {
   carId?: string;
@@ -43,7 +37,7 @@ export const CarDetailsScreen: React.FC<CarDetailsScreenProps> = ({
   onBookPress,
   onBackPress,
 }) => {
-  const searchParams = useLocalSearchParams<{ carId?: string }>();
+   const searchParams = useLocalSearchParams<{ carId?: string }>();
   const insets = useSafeAreaInsets();
 
   const activeCarId = propCarId ?? searchParams.carId ?? '1';
@@ -78,6 +72,16 @@ export const CarDetailsScreen: React.FC<CarDetailsScreenProps> = ({
       isMounted = false;
     };
   }, [activeCarId, propCar]);
+  const [car, setCar] = useState<Car | null>(null);
+  const [error, setError] = useState(false);
+
+  const activeCarId = propCarId ?? searchParams.carId;
+
+  useEffect(() => {
+    getCars()
+      .then((cars) => setCar(cars.find((c) => c.id === activeCarId) ?? cars[0] ?? null))
+      .catch(() => setError(true));
+  }, [activeCarId]);
 
   const handleBack = () => {
     if (onBackPress) {
@@ -88,6 +92,23 @@ export const CarDetailsScreen: React.FC<CarDetailsScreenProps> = ({
       router.replace('/(tabs)/search');
     }
   };
+
+  // Show a message until the car is loaded (or if nothing is saved and we are offline)
+  if (!car) {
+    return (
+      <SafeAreaView edges={['top']} style={styles.container}>
+        <Header
+          leftIcon={<Ionicons name="arrow-back" size={24} color={colors.textPrimary} />}
+          onLeftPress={handleBack}
+        />
+        <Text style={{ padding: spacing.lg, color: colors.textSecondary }}>
+          {error ? 'No connection and no saved data yet.' : 'Loading...'}
+        </Text>
+      </SafeAreaView>
+    );
+  }
+
+  const breakdown = computePriceBreakdown(car.pricePerDay, booking);
 
   const handleBookNow = () => {
     if (onBookPress) {
@@ -103,6 +124,8 @@ export const CarDetailsScreen: React.FC<CarDetailsScreenProps> = ({
       },
     });
   };
+    router.push({ pathname: '/trip-details', params: { carId: car.id } });
+  };  
 
   if (loading || !car) {
     return (

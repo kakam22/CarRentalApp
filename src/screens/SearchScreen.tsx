@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -21,7 +21,8 @@ import {
 import { vehicleService } from '../services/vehicleService';
 import { locationService } from '../services/locationService';
 import { colors, radii, spacing, typography } from '../theme';
-import { BackendLocation, Car } from '../types';
+import { Car } from '../types';
+import { getCars } from '../services/carService';
 
 export interface SearchScreenProps {
   userName?: string;
@@ -85,6 +86,10 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
     }
     router.push({ pathname: '/car-details', params: { carId } });
   };
+
+const [cars, setCars] = useState<Car[]>([]);
+const [error, setError] = useState(false);
+useEffect(() => { getCars().then(setCars).catch(() => setError(true)); }, []);
 
   const handleFilterToggle = (filter: string) => {
     setSelectedFilter(filter);
@@ -174,31 +179,20 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
         onRightPress={loadData}
       />
 
-      {loading ? (
-        <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.loadingText}>Loading vehicles from server...</Text>
-        </View>
-      ) : (
-        <FlatList
-          data={filteredCars}
-          keyExtractor={(item: Car) => item.id}
-          renderItem={({ item }: { item: Car }) => (
-            <CarCard car={item} onPress={handleCarPress} />
-          )}
-          ListHeaderComponent={renderListHeader}
-          ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>No vehicles available.</Text>
-            </View>
-          }
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-          }
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        />
-      )}
+   
+      {/* Main Single-Scrollable List */}
+      <FlatList
+        data={cars}
+        keyExtractor={(item: Car) => item.id}
+        renderItem={({ item }: { item: Car }) => (
+          <CarCard car={item} onPress={handleCarPress} />
+        )}
+        ListHeaderComponent={renderListHeader}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={error ? <Text style={styles.errorText}>No connection and no saved data yet.</Text> : null
+}
+      />
     </SafeAreaView>
   );
 };
@@ -274,6 +268,10 @@ const styles = StyleSheet.create({
     fontSize: typography.sizes.md,
     color: colors.textSecondary,
   },
+  errorText: { 
+    textAlign: 'center', 
+    color: colors.textSecondary, 
+    padding: spacing.lg },
 });
 
 export default SearchScreen;
