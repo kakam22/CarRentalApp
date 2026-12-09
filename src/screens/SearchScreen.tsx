@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,13 +18,15 @@ import {
   ImagePlaceholder,
   SearchBar,
 } from '../components';
-import { mockCars } from '../data/mockCars';
+import { vehicleService } from '../services/vehicleService';
+import { locationService } from '../services/locationService';
 import { colors, radii, spacing, typography } from '../theme';
 import { Car } from '../types';
 import { getCars } from '../services/carService';
 
 export interface SearchScreenProps {
   userName?: string;
+  cars?: Car[];
   onSelectCar?: (carId: string) => void;
   onSearchPress?: () => void;
   onFilterPress?: () => void;
@@ -30,17 +34,50 @@ export interface SearchScreenProps {
   onHeaderRightPress?: () => void;
 }
 
-const FILTER_OPTIONS = ['Price', 'Car Type', 'Transmission', 'Seats'];
+const FILTER_OPTIONS = ['All', 'Economy', 'SUV', 'Luxury', 'Electric', 'Van'];
 
 export const SearchScreen: React.FC<SearchScreenProps> = ({
   userName = 'User Name',
+  cars: propCars,
   onSelectCar,
   onSearchPress,
   onFilterPress,
   onMenuPress,
   onHeaderRightPress,
 }) => {
-  const [selectedFilter, setSelectedFilter] = useState<string | null>(null);
+  const [cars, setCars] = useState<Car[]>(propCars ?? []);
+  const [locations, setLocations] = useState<BackendLocation[]>([]);
+  const [loading, setLoading] = useState(!propCars);
+  const [refreshing, setRefreshing] = useState(false);
+  const [selectedFilter, setSelectedFilter] = useState<string>('All');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const loadData = useCallback(async () => {
+    try {
+      const [fetchedCars, fetchedLocations] = await Promise.all([
+        vehicleService.getAllVehicles(),
+        locationService.getAllLocations().catch(() => []),
+      ]);
+      setCars(fetchedCars);
+      setLocations(fetchedLocations);
+    } catch (e) {
+      console.error('Failed to fetch data from backend:', e);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!propCars) {
+      loadData();
+    }
+  }, [propCars, loadData]);
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    loadData();
+  }, [loadData]);
 
   const handleCarPress = (carId: string) => {
     if (onSelectCar) {
@@ -55,11 +92,28 @@ const [error, setError] = useState(false);
 useEffect(() => { getCars().then(setCars).catch(() => setError(true)); }, []);
 
   const handleFilterToggle = (filter: string) => {
-    setSelectedFilter((prev) => (prev === filter ? null : filter));
+    setSelectedFilter(filter);
   };
 
-  // Header, Hero, Floating Search Bar, and Filter Chips inside ListHeaderComponent
-  // so the whole page scrolls smoothly as one single page.
+  // Filter cars based on selected category and search query
+  const filteredCars = cars.filter((car) => {
+    const matchesFilter =
+      selectedFilter === 'All' ||
+      car.type.toLowerCase() === selectedFilter.toLowerCase();
+
+    const matchesSearch =
+      searchQuery.trim() === '' ||
+      car.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      car.type.toLowerCase().includes(searchQuery.toLowerCase());
+
+    return matchesFilter && matchesSearch;
+  });
+
+  const locationSubtitle =
+    locations.length > 0
+      ? locations.map((loc) => loc.city).filter((v, i, a) => a.indexOf(v) === i).join(' • ')
+      : 'Anywhere • Anytime';
+
   const renderListHeader = () => (
     <View style={styles.listHeaderContainer}>
       {/* Hero Section */}
@@ -82,10 +136,10 @@ useEffect(() => { getCars().then(setCars).catch(() => setError(true)); }, []);
       {/* Floating Search Bar */}
       <View style={styles.searchBarWrapper}>
         <SearchBar
-          title="Search for destinations?"
-          subtitle="Anywhere • Anytime"
-          onPress={onSearchPress ?? (() => console.log('Search pressed'))}
-          onFilterPress={onFilterPress ?? (() => console.log('Filter pressed'))}
+          title="Search vehicles"
+          subtitle={locationSubtitle}
+          onPress={onSearchPress ?? (() => {})}
+          onFilterPress={onFilterPress ?? (() => {})}
         />
       </View>
 
@@ -118,11 +172,11 @@ useEffect(() => { getCars().then(setCars).catch(() => setError(true)); }, []);
       <Header
         title="CarRental"
         leftIcon={<Ionicons name="menu-outline" size={26} color={colors.textPrimary} />}
-        onLeftPress={onMenuPress ?? (() => console.log('Menu opened'))}
+        onLeftPress={onMenuPress ?? (() => {})}
         rightIcon={
-          <Ionicons name="add-circle-outline" size={26} color={colors.textPrimary} />
+          <Ionicons name="refresh-outline" size={24} color={colors.textPrimary} />
         }
-        onRightPress={onHeaderRightPress ?? (() => console.log('Header action pressed'))}
+        onRightPress={loadData}
       />
 
    
@@ -193,6 +247,26 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: spacing.xxxl,
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: spacing.md,
+    fontFamily: typography.fontFamily,
+    fontSize: typography.sizes.md,
+    color: colors.textSecondary,
+  },
+  emptyContainer: {
+    padding: spacing.xxl,
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontFamily: typography.fontFamily,
+    fontSize: typography.sizes.md,
+    color: colors.textSecondary,
   },
   errorText: { 
     textAlign: 'center', 
