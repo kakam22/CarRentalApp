@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Divider, Header, InfoRow, PrimaryButton, SectionTitle, StepIndicator } from '../components';
-import { computePriceBreakdown, dummyBooking, getCarById, mockCars } from '../data/mockCars';
+import { computePriceBreakdown, dummyBooking } from '../data/mockCars';
 import { bookingExtras, computeExtrasCost } from '../data/extras';
 import { colors, spacing, typography } from '../theme';
-import { BookingDetails } from '../types';
+import { BookingDetails, Car } from '../types';
+import { getCars } from '../services/carService';
 
 export const BOOKING_STEPS = ['Details', 'Payment', 'Confirm'];
 
@@ -25,11 +26,14 @@ export const TripDetailsScreen: React.FC<TripDetailsScreenProps> = ({
 }) => {
   const insets = useSafeAreaInsets();
   const [selectedExtras, setSelectedExtras] = useState<string[]>([]);
+  const [car, setCar] = useState<Car | null>(null);
+  const [error, setError] = useState(false);
 
-  const car = getCarById(carId ?? mockCars[0].id);
-  const breakdown = computePriceBreakdown(car.pricePerDay, booking);
-  const extrasCost = computeExtrasCost(selectedExtras, breakdown.days);
-  const total = breakdown.total + extrasCost;
+  useEffect(() => {
+    getCars()
+      .then((cars) => setCar(cars.find((c) => c.id === carId) ?? cars[0] ?? null))
+      .catch(() => setError(true));
+  }, [carId]);
 
   const toggleExtra = (id: string, enabled: boolean) => {
     setSelectedExtras((current) =>
@@ -44,6 +48,24 @@ export const TripDetailsScreen: React.FC<TripDetailsScreenProps> = ({
       router.back();
     }
   };
+
+  if (!car) {
+    return (
+      <SafeAreaView edges={['top']} style={styles.container}>
+        <Header
+          leftIcon={<Ionicons name="arrow-back" size={24} color={colors.textPrimary} />}
+          onLeftPress={handleBack}
+        />
+        <Text style={{ padding: spacing.lg, color: colors.textSecondary }}>
+          {error ? 'No connection and no saved data yet.' : 'Loading...'}
+        </Text>
+      </SafeAreaView>
+    );
+  }
+
+  const breakdown = computePriceBreakdown(car.pricePerDay, booking);
+  const extrasCost = computeExtrasCost(selectedExtras, breakdown.days);
+  const total = breakdown.total + extrasCost;
 
   const handleContinue = () => {
     router.push({

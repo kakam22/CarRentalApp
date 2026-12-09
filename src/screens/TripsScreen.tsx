@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton, SegmentedControl, TripCard } from '../components';
-import { mockTrips } from '../data/mockTrips';
 import { colors, spacing, typography } from '../theme';
 import { Trip, TripPeriod } from '../types';
+import { getTrips } from '../services/tripService';
 
 export interface TripsScreenProps {
   trips?: Trip[];
@@ -18,11 +18,14 @@ const PERIOD_OPTIONS: { value: TripPeriod; label: string }[] = [
 ];
 
 export const TripsScreen: React.FC<TripsScreenProps> = ({
-  trips = mockTrips,
   onSelectTrip,
   onBrowseCars,
 }) => {
   const [period, setPeriod] = useState<TripPeriod>('upcoming');
+  
+const [trips, setTrips] = useState<Trip[]>([]);
+const [error, setError] = useState(false);
+useEffect(() => { getTrips().then(setTrips).catch(() => setError(true)); }, []);
 
   const visibleTrips = trips.filter((trip) => trip.period === period);
 
@@ -32,6 +35,15 @@ export const TripsScreen: React.FC<TripsScreenProps> = ({
       <SegmentedControl options={PERIOD_OPTIONS} value={period} onChange={setPeriod} />
     </View>
   );
+
+if (error) {
+  return (
+    <View style={styles.empty}>
+      <Text style={styles.emptyTitle}>No connection</Text>
+      <Text style={styles.emptySubtitle}>No saved trips yet. Connect once to load them.</Text>
+    </View>
+  );
+}
 
   const renderEmpty = () => (
     <View style={styles.empty}>
@@ -48,6 +60,8 @@ export const TripsScreen: React.FC<TripsScreenProps> = ({
       ) : null}
     </View>
   );
+
+
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
