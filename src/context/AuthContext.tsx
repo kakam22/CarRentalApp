@@ -1,24 +1,41 @@
 import { createContext, ReactNode, useContext, useState } from 'react';
-import { GUEST_USER, User } from '../data/users';
+import { User } from '../types';
 import * as authService from '../services/authService';
+
+export const GUEST_USER: User = {
+  id: 'guest',
+  name: 'Guest',
+  email: '',
+  isGuest: true,
+};
 
 type AuthContextValue = {
   user: User | null;
   logIn: (email: string, password: string) => Promise<void>;
+  signUp: (
+    firstName: string,
+    lastName: string,
+    email: string,
+    password: string
+  ) => Promise<void>;
   continueAsGuest: () => void;
   logOut: () => void;
 };
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
-// Holds the logged-in user in memory. It is not persisted yet, so restarting the app logs you out.
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 
   const value: AuthContextValue = {
     user,
     logIn: async (email, password) => {
-      setUser(await authService.logIn(email, password));
+      const loggedUser = await authService.logIn(email, password);
+      setUser(loggedUser);
+    },
+    signUp: async (firstName, lastName, email, password) => {
+      const newUser = await authService.register(firstName, lastName, email, password);
+      setUser(newUser);
     },
     continueAsGuest: () => setUser(GUEST_USER),
     logOut: () => setUser(null),
