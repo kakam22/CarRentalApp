@@ -8,19 +8,17 @@ const first = (value: string | string[] | undefined, fallback: string) =>
 export default function BookingConfirmationScreen() {
   const params = useLocalSearchParams();
 
-  // Fallbacks match the wireframe so the page can be previewed by visiting
-  // /booking-confirmation directly. Replace with real booking data later.
   return (
     <BookingConfirmationPage
-      vehicle={first(params.vehicle, 'Sedan Model A')}
-      pickupDate={first(params.pickupDate, 'Sep 25, 10:00 AM')}
-      pickupLocation={first(params.pickupLocation, 'Airport Terminal 1')}
-      returnDate={first(params.returnDate, 'Sep 28, 10:00 AM')}
-      returnLocation={first(params.returnLocation, 'Airport Terminal 1')}
-      totalPaid={first(params.totalPaid, '$153.50')}
-      bookingId={first(params.bookingId, 'ABC-12345')}
-      onViewTrip={() => router.replace('/trips')}
-      onDone={() => router.replace('/search')}
+      vehicle={first(params.vehicle, 'Vehicle Booking')}
+      pickupDate={first(params.pickupDate, 'Today, 10:00 AM')}
+      pickupLocation={first(params.pickupLocation, 'Pickup Location')}
+      returnDate={first(params.returnDate, 'In 3 days, 10:00 AM')}
+      returnLocation={first(params.returnLocation, 'Return Location')}
+      totalPaid={first(params.totalPaid, '$0.00')}
+      bookingId={first(params.bookingId, 'RES-PENDING')}
+      onViewTrip={() => router.replace('/(tabs)/trips')}
+      onDone={() => router.replace('/(tabs)/search')}
     />
   );
 }

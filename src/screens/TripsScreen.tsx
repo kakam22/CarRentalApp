@@ -1,8 +1,17 @@
-import React, { useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton, SegmentedControl, TripCard } from '../components';
-import { mockTrips } from '../data/mockTrips';
+import { useAuth } from '../context/AuthContext';
+import { mapReservationToTrip, reservationService } from '../services/reservationService';
 import { colors, spacing, typography } from '../theme';
 import { Trip, TripPeriod } from '../types';
 
@@ -18,11 +27,78 @@ const PERIOD_OPTIONS: { value: TripPeriod; label: string }[] = [
 ];
 
 export const TripsScreen: React.FC<TripsScreenProps> = ({
-  trips = mockTrips,
+  trips: propTrips,
   onSelectTrip,
   onBrowseCars,
 }) => {
+  const { user } = useAuth();
   const [period, setPeriod] = useState<TripPeriod>('upcoming');
+  const [trips, setTrips] = useState<Trip[]>(propTrips ?? []);
+  const [loading, setLoading] = useState(!propTrips);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const loadTrips = useCallback(async () => {
+    try {
+      let reservations = [];
+      if (user && user.userId) {
+        reservations = await reservationService.getReservationsByCustomer(user.userId);
+      } else {
+        // Fallback to all reservations in backend
+        reservations = await reservationService.getAllReservations();
+      }
+      const mapped = reservations.map(mapReservationToTrip);
+      setTrips(mapped);
+    } catch (e) {
+      console.error('Failed to load reservations:', e);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!propTrips) {
+      loadTrips();
+    }
+  }, [propTrips, loadTrips]);
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    loadTrips();
+  }, [loadTrips]);
+
+  const handleTripPress = (tripId: string) => {
+    if (onSelectTrip) {
+      onSelectTrip(tripId);
+      return;
+    }
+
+    const trip = trips.find((t) => t.id === tripId);
+    if (!trip || !trip.reservationId) return;
+
+    if (trip.status === 'Confirmed' || trip.status === 'Pending') {
+      Alert.alert(
+        'Reservation Options',
+        `Reservation #${trip.reservationId} for ${trip.carName}`,
+        [
+          { text: 'Close', style: 'cancel' },
+          {
+            text: 'Cancel Reservation',
+            style: 'destructive',
+            onPress: async () => {
+              try {
+                await reservationService.cancelReservation(trip.reservationId!);
+                Alert.alert('Success', 'Reservation cancelled.');
+                loadTrips();
+              } catch (e: any) {
+                Alert.alert('Error', e?.message || 'Failed to cancel reservation');
+              }
+            },
+          },
+        ]
+      );
+    }
+  };
 
   const visibleTrips = trips.filter((trip) => trip.period === period);
 
@@ -51,17 +127,27 @@ export const TripsScreen: React.FC<TripsScreenProps> = ({
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <FlatList
-        data={visibleTrips}
-        keyExtractor={(item: Trip) => item.id}
-        renderItem={({ item }: { item: Trip }) => (
-          <TripCard trip={item} onPress={onSelectTrip} />
-        )}
-        ListHeaderComponent={renderListHeader}
-        ListEmptyComponent={renderEmpty}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-      />
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.loadingText}>Loading trips from server...</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={visibleTrips}
+          keyExtractor={(item: Trip) => item.id}
+          renderItem={({ item }: { item: Trip }) => (
+            <TripCard trip={item} onPress={handleTripPress} />
+          )}
+          ListHeaderComponent={renderListHeader}
+          ListEmptyComponent={renderEmpty}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
     </SafeAreaView>
   );
 };
@@ -70,6 +156,17 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: spacing.md,
+    fontFamily: typography.fontFamily,
+    fontSize: typography.sizes.md,
+    color: colors.textSecondary,
   },
   listContent: {
     paddingHorizontal: spacing.lg,

@@ -19,7 +19,7 @@ import { AuthError } from '../services/authService';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Login / front page (wireframe page 1).
-// Credentials are checked against the dummy users in src/data/users.ts.
+// Credentials are authenticated against the backend /auth/login endpoint.
 export default function LoginScreen() {
   const { logIn, continueAsGuest } = useAuth();
   const [email, setEmail] = useState('');
@@ -44,7 +44,7 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       await logIn(email, password);
-      router.replace('/search');
+      router.replace('/(tabs)/search');
     } catch (e) {
       setError(e instanceof AuthError ? e.message : 'Something went wrong. Please try again.');
     } finally {
@@ -54,7 +54,7 @@ export default function LoginScreen() {
 
   const handleGuest = () => {
     continueAsGuest();
-    router.replace('/search');
+    router.replace('/(tabs)/search');
   };
 
   // Clear the error as soon as the user starts correcting their input.

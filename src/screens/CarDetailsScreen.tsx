@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
@@ -22,12 +23,14 @@ import {
   SectionTitle,
   SpecItem,
 } from '../components';
-import { computePriceBreakdown, dummyBooking, getCarById, mockCars } from '../data/mockCars';
+import { vehicleService } from '../services/vehicleService';
+import { locationService } from '../services/locationService';
 import { colors, radii, spacing, typography } from '../theme';
-import { BookingDetails } from '../types';
+import { BackendLocation, BookingDetails, Car } from '../types';
 
 export interface CarDetailsScreenProps {
   carId?: string;
+  car?: Car;
   booking?: BookingDetails;
   onBookPress?: () => void;
   onBackPress?: () => void;
@@ -35,25 +38,54 @@ export interface CarDetailsScreenProps {
 
 export const CarDetailsScreen: React.FC<CarDetailsScreenProps> = ({
   carId: propCarId,
-  booking = dummyBooking,
+  car: propCar,
+  booking: propBooking,
   onBookPress,
   onBackPress,
 }) => {
   const searchParams = useLocalSearchParams<{ carId?: string }>();
   const insets = useSafeAreaInsets();
 
-  // Get car by ID from prop or route params, fallback to first mock car
-  const activeCarId = propCarId ?? searchParams.carId ?? mockCars[0].id;
-  const car = getCarById(activeCarId);
+  const activeCarId = propCarId ?? searchParams.carId ?? '1';
+  const [car, setCar] = useState<Car | null>(propCar ?? null);
+  const [location, setLocation] = useState<BackendLocation | null>(null);
+  const [loading, setLoading] = useState(!propCar);
 
-  // Compute pricing dynamically based on daily rate and booking parameters
-  const breakdown = computePriceBreakdown(car.pricePerDay, booking);
+  useEffect(() => {
+    let isMounted = true;
+    async function fetchCarDetails() {
+      try {
+        const fetchedCar = await vehicleService.getVehicleById(activeCarId);
+        if (isMounted) {
+          setCar(fetchedCar);
+        }
+        // Fetch locations to display actual location
+        const locations = await locationService.getAllLocations().catch(() => []);
+        if (isMounted && locations.length > 0) {
+          setLocation(locations[0]);
+        }
+      } catch (err) {
+        console.error('Failed to load car details:', err);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    }
+
+    if (!propCar) {
+      fetchCarDetails();
+    }
+    return () => {
+      isMounted = false;
+    };
+  }, [activeCarId, propCar]);
 
   const handleBack = () => {
     if (onBackPress) {
       onBackPress();
     } else if (router.canGoBack()) {
       router.back();
+    } else {
+      router.replace('/(tabs)/search');
     }
   };
 
@@ -62,9 +94,40 @@ export const CarDetailsScreen: React.FC<CarDetailsScreenProps> = ({
       onBookPress();
       return;
     }
-    // Booking flow: Trip Details -> Payment -> Booking Confirmation.
-    router.push({ pathname: '/trip-details', params: { carId: car.id } });
+    if (!car) return;
+    router.push({
+      pathname: '/trip-details',
+      params: {
+        carId: car.id,
+        locationId: location ? String(location.locationId) : undefined,
+      },
+    });
   };
+
+  if (loading || !car) {
+    return (
+      <SafeAreaView edges={['top']} style={styles.container}>
+        <Header
+          leftIcon={<Ionicons name="arrow-back" size={24} color={colors.textPrimary} />}
+          onLeftPress={handleBack}
+        />
+        <View style={styles.centerContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.loadingText}>Loading vehicle details...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // Calculate pricing (default 3 days for trip estimate)
+  const days = propBooking?.days ?? 3;
+  const taxesAndFees = 18.5;
+  const subtotal = car.pricePerDay * days;
+  const total = subtotal + taxesAndFees;
+
+  const locName = location
+    ? `${location.name}, ${location.city}`
+    : 'Airport Terminal 1';
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
@@ -96,7 +159,7 @@ export const CarDetailsScreen: React.FC<CarDetailsScreenProps> = ({
         <View style={styles.titleSection}>
           <View style={styles.titleLeft}>
             <Text style={styles.carName}>{car.name}</Text>
-            <Text style={styles.carType}>{car.type}</Text>
+            <Text style={styles.carType}>{car.type} • {car.licensePlate}</Text>
           </View>
           <View style={styles.ratingRight}>
             <Text style={styles.reviewsText}>
@@ -133,17 +196,17 @@ export const CarDetailsScreen: React.FC<CarDetailsScreenProps> = ({
         <View style={styles.rentalInfoRow}>
           <View style={styles.rentalColumn}>
             <Text style={styles.rentalLabel}>Pickup</Text>
-            <Text style={styles.rentalLocation}>{booking.pickupLocation}</Text>
+            <Text style={styles.rentalLocation}>{locName}</Text>
             <Text style={styles.rentalDateTime}>
-              {booking.pickupDate}, {booking.pickupTime}
+              {propBooking?.pickupDate ?? 'Today'}, 10:00 AM
             </Text>
           </View>
 
           <View style={styles.rentalColumn}>
             <Text style={styles.rentalLabel}>Return</Text>
-            <Text style={styles.rentalLocation}>{booking.returnLocation}</Text>
+            <Text style={styles.rentalLocation}>{locName}</Text>
             <Text style={styles.rentalDateTime}>
-              {booking.returnDate}, {booking.returnTime}
+              {propBooking?.returnDate ?? 'In 3 days'}, 10:00 AM
             </Text>
           </View>
         </View>
@@ -155,22 +218,22 @@ export const CarDetailsScreen: React.FC<CarDetailsScreenProps> = ({
           <SectionTitle title="Price Breakdown" />
           <InfoRow
             label="Daily rate"
-            value={`$${breakdown.dailyRate.toFixed(2)}`}
+            value={`$${car.pricePerDay.toFixed(2)}`}
           />
           <InfoRow
-            label={`${breakdown.days} days subtotal`}
-            value={`$${breakdown.subtotal.toFixed(2)}`}
+            label={`${days} days subtotal`}
+            value={`$${subtotal.toFixed(2)}`}
           />
           <InfoRow
             label="Taxes & fees"
-            value={`$${breakdown.taxesAndFees.toFixed(2)}`}
+            value={`$${taxesAndFees.toFixed(2)}`}
           />
 
           <Divider marginVertical={spacing.md} />
 
           <InfoRow
             label="Total"
-            value={`$${breakdown.total.toFixed(2)}`}
+            value={`$${total.toFixed(2)}`}
             isBold
             style={styles.totalRow}
           />
@@ -203,17 +266,27 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: spacing.md,
+    fontFamily: typography.fontFamily,
+    fontSize: typography.sizes.md,
+    color: colors.textSecondary,
+  },
   scrollContent: {
     paddingHorizontal: spacing.lg,
   },
   imageContainer: {
-    width: '100%',
     marginBottom: spacing.lg,
   },
   titleSection: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-end',
+    alignItems: 'flex-start',
   },
   titleLeft: {
     flex: 1,
@@ -223,27 +296,26 @@ const styles = StyleSheet.create({
     fontSize: typography.sizes.title,
     fontWeight: typography.weights.bold,
     color: colors.textPrimary,
+    marginBottom: spacing.xxs,
   },
   carType: {
     fontFamily: typography.fontFamily,
-    fontSize: typography.sizes.md,
+    fontSize: typography.sizes.sm,
     color: colors.textSecondary,
-    marginTop: spacing.xxs,
   },
   ratingRight: {
     alignItems: 'flex-end',
-    justifyContent: 'flex-end',
+    marginTop: spacing.xxs,
   },
   reviewsText: {
     fontFamily: typography.fontFamily,
-    fontSize: typography.sizes.md,
+    fontSize: typography.sizes.sm,
     color: colors.textSecondary,
   },
   specsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: spacing.xs,
   },
   rentalInfoRow: {
     flexDirection: 'row',
@@ -255,30 +327,29 @@ const styles = StyleSheet.create({
   rentalLabel: {
     fontFamily: typography.fontFamily,
     fontSize: typography.sizes.sm,
-    color: colors.textSecondary,
+    fontWeight: typography.weights.semibold,
+    color: colors.textPrimary,
     marginBottom: spacing.xxs,
   },
   rentalLocation: {
     fontFamily: typography.fontFamily,
-    fontSize: typography.sizes.lg,
-    fontWeight: typography.weights.medium,
-    color: colors.textPrimary,
+    fontSize: typography.sizes.sm,
+    color: colors.textSecondary,
     marginBottom: spacing.xxs,
   },
   rentalDateTime: {
     fontFamily: typography.fontFamily,
-    fontSize: typography.sizes.sm,
+    fontSize: typography.sizes.xs,
     color: colors.textSecondary,
   },
   priceBreakdownSection: {
     marginBottom: spacing.md,
   },
   totalRow: {
-    paddingTop: spacing.xs,
+    marginTop: spacing.xs,
   },
   featuresSection: {
-    marginTop: spacing.sm,
-    marginBottom: spacing.md,
+    marginBottom: spacing.xl,
   },
   stickyBottomBar: {
     position: 'absolute',
@@ -286,10 +357,10 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     backgroundColor: colors.background,
-    borderTopWidth: 1,
-    borderTopColor: colors.tabBorder,
-    paddingTop: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
     paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
   },
 });
 
