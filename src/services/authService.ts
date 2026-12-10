@@ -1,48 +1,21 @@
-import { userService } from './userService';
-import { User } from '../types';
+import { DUMMY_USERS, User } from '../data/users';
+
+// Simulates a network request so the UI can show a loading state.
+// When the backend is added, replace the body of logIn with a real API call.
+const FAKE_DELAY_MS = 800;
 
 export class AuthError extends Error {}
 
 export async function logIn(email: string, password: string): Promise<User> {
-  try {
-    const backendUser = await userService.login({ email, password });
-    return {
-      id: String(backendUser.userId),
-      userId: backendUser.userId,
-      name: `${backendUser.firstName} ${backendUser.lastName}`.trim(),
-      firstName: backendUser.firstName,
-      lastName: backendUser.lastName,
-      email: backendUser.email,
-      isGuest: false,
-    };
-  } catch (error: any) {
-    throw new AuthError(error.message || 'Invalid email or password.');
-  }
-}
+  await new Promise((resolve) => setTimeout(resolve, FAKE_DELAY_MS));
 
-export async function register(
-  firstName: string,
-  lastName: string,
-  email: string,
-  password: string
-): Promise<User> {
-  try {
-    const backendUser = await userService.register({
-      firstName,
-      lastName,
-      email,
-      password,
-    });
-    return {
-      id: String(backendUser.userId),
-      userId: backendUser.userId,
-      name: `${backendUser.firstName} ${backendUser.lastName}`.trim(),
-      firstName: backendUser.firstName,
-      lastName: backendUser.lastName,
-      email: backendUser.email,
-      isGuest: false,
-    };
-  } catch (error: any) {
-    throw new AuthError(error.message || 'Registration failed.');
+  const record = DUMMY_USERS.find(
+    (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password,
+  );
+  if (!record) {
+    throw new AuthError('Wrong email or password.');
   }
+
+  const { password: _password, ...user } = record;
+  return user;
 }
