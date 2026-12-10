@@ -1,40 +1,193 @@
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Divider, Header, InfoRow, PrimaryButton, SectionTitle, StepIndicator } from '../components';
-import { computePriceBreakdown, dummyBooking, getCarById, mockCars } from '../data/mockCars';
+import { useAuth } from '../context/AuthContext';
+import { vehicleService } from '../services/vehicleService';
+import { reservationService } from '../services/reservationService';
+import { rentalService } from '../services/rentalService';
+import { paymentService } from '../services/paymentService';
 import { BOOKING_STEPS } from '../screens/TripDetailsScreen';
-import { colors, spacing, typography } from '../theme';
+import { colors, radii, spacing, typography } from '../theme';
+import { Car } from '../types';
 
-// Step 2 of the booking flow (wireframe page 5).
 export default function PaymentScreen() {
   const insets = useSafeAreaInsets();
-  const { carId, total } = useLocalSearchParams<{ carId?: string; extras?: string; total?: string }>();
+  const { user } = useAuth();
+  const params = useLocalSearchParams<{
+    carId?: string;
+    pickupLocationId?: string;
+    returnLocationId?: string;
+    pickupLocationName?: string;
+    returnLocationName?: string;
+    pickupDate?: string;
+    returnDate?: string;
+    rentalDays?: string;
+    total?: string;
+  }>();
 
-  const car = getCarById(carId ?? mockCars[0].id);
-  const breakdown = computePriceBreakdown(car.pricePerDay, dummyBooking);
-  const totalAmount = total ?? breakdown.total.toFixed(2);
-  const extrasCost = Number(totalAmount) - breakdown.total;
+  const [car, setCar] = useState<Car | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Form fields
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardHolder, setCardHolder] = useState('');
+  const [expiry, setExpiry] = useState('');
+  const [cvv, setCvv] = useState('');
+  const [street, setStreet] = useState('');
+  const [city, setCity] = useState('');
+  const [zipCode, setZipCode] = useState('');
+
+  const carId = params.carId ?? '1';
+  const pickupLocationId = Number(params.pickupLocationId ?? '1');
+  const returnLocationId = Number(params.returnLocationId ?? '1');
+  const pickupLocationName = params.pickupLocationName ?? 'Odense Central, Denmark';
+  const returnLocationName = params.returnLocationName ?? 'Odense Central, Denmark';
+
+  // Dates in YYYY-MM-DD
+  const today = new Date().toISOString().split('T')[0];
+  const threeDaysLater = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const pickupDate = params.pickupDate ?? today;
+  const returnDate = params.returnDate ?? threeDaysLater;
+  const rentalDays = Number(params.rentalDays ?? '3');
+
+  useEffect(() => {
+    let isMounted = true;
+    async function loadCar() {
+      try {
+        const fetchedCar = await vehicleService.getVehicleById(carId);
+        if (isMounted) setCar(fetchedCar);
+      } catch (e) {
+        console.error('Failed to load vehicle:', e);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    }
+    loadCar();
+    return () => {
+      isMounted = false;
+    };
+  }, [carId]);
+
+  const taxesAndFees = 18.5;
+  const dailyRate = car ? car.pricePerDay : 0;
+  const subtotal = dailyRate * rentalDays;
+  const totalAmount = params.total ?? (subtotal + taxesAndFees).toFixed(2);
 
   const handleBack = () => {
     if (router.canGoBack()) router.back();
+    else router.replace('/(tabs)/search');
   };
 
-  const handlePay = () => {
-    router.replace({
-      pathname: '/BookingConfirmation',
-      params: { vehicle: car.name, totalPaid: `$${totalAmount}` },
-    });
+  const handlePay = async () => {
+    // Check if user is logged in or browsing as guest
+    if (!user || user.isGuest || !user.userId) {
+      Alert.alert(
+        'Account Required',
+        'Please log in or create an account before completing your payment.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Log In',
+            onPress: () => router.push('/'),
+          },
+          {
+            text: 'Sign Up',
+            onPress: () => router.push('/sign-up'),
+          },
+        ]
+      );
+      return;
+    }
+
+    if (!car) return;
+
+    setSubmitting(true);
+    try {
+      // 1. Create reservation
+      const reservation = await reservationService.createReservation({
+        user: { userId: user.userId },
+        vehicle: { vehicleId: car.vehicleId ?? Number(car.id) },
+        pickupLocation: { locationId: pickupLocationId },
+        returnLocation: { locationId: returnLocationId },
+        pickupDate,
+        returnDate,
+      });
+
+      if (!reservation.reservationId) {
+        throw new Error('Reservation was created but did not return a valid reservationId.');
+      }
+
+      // 2. Confirm reservation
+      await reservationService.confirmReservation(reservation.reservationId);
+
+      // 3. Create rental
+      const rental = await rentalService.createRental(reservation.reservationId);
+
+      if (!rental.rentalId) {
+        throw new Error('Rental was created but did not return a valid rentalId.');
+      }
+
+      // 4. Create payment
+      const payment = await paymentService.createPayment(rental.rentalId, {
+        method: 'CREDIT_CARD',
+      });
+
+      // 5. Process payment
+      if (payment.paymentId) {
+        await paymentService.processPayment(payment.paymentId);
+      }
+
+      // 6. Navigate to confirmation with live data
+      router.replace({
+        pathname: '/BookingConfirmation',
+        params: {
+          vehicle: car.name,
+          pickupDate: `${pickupDate}, 10:00 AM`,
+          pickupLocation: pickupLocationName,
+          returnDate: `${returnDate}, 10:00 AM`,
+          returnLocation: returnLocationName,
+          totalPaid: `$${totalAmount}`,
+          bookingId: `RES-${reservation.reservationId}`,
+        },
+      });
+    } catch (error: any) {
+      console.error('Booking failed:', error);
+      Alert.alert(
+        'Booking Failed',
+        error?.message || 'Could not complete your reservation. Please verify backend connection and try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const field = (placeholder: string, extra?: object) => (
-    <TextInput
-      placeholder={placeholder}
-      placeholderTextColor={colors.textSecondary}
-      style={[styles.input, extra]}
-    />
-  );
+  if (loading || !car) {
+    return (
+      <SafeAreaView edges={['top']} style={styles.container}>
+        <Header
+          leftIcon={<Ionicons name="arrow-back" size={24} color={colors.textPrimary} />}
+          onLeftPress={handleBack}
+        />
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.loadingText}>Preparing checkout...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
@@ -49,59 +202,158 @@ export default function PaymentScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
+        {(!user || user.isGuest) && (
+          <View style={styles.authBanner}>
+            <Ionicons name="information-circle-outline" size={22} color={colors.primary} />
+            <View style={styles.authBannerContent}>
+              <Text style={styles.authBannerTitle}>Browsing as Guest</Text>
+              <Text style={styles.authBannerSub}>
+                You will be prompted to log in or register before completing the payment.
+              </Text>
+            </View>
+          </View>
+        )}
+
         <SectionTitle title="Payment Method" />
-        {field('Card number')}
-        {field('Cardholder name')}
+        <TextInput
+          placeholder="Card number"
+          placeholderTextColor={colors.textSecondary}
+          style={styles.input}
+          keyboardType="numeric"
+          value={cardNumber}
+          onChangeText={setCardNumber}
+        />
+        <TextInput
+          placeholder="Cardholder name"
+          placeholderTextColor={colors.textSecondary}
+          style={styles.input}
+          value={cardHolder}
+          onChangeText={setCardHolder}
+        />
         <View style={styles.row}>
-          {field('MM / YY', styles.half)}
-          {field('CVV', styles.half)}
+          <TextInput
+            placeholder="MM / YY"
+            placeholderTextColor={colors.textSecondary}
+            style={[styles.input, styles.half]}
+            value={expiry}
+            onChangeText={setExpiry}
+          />
+          <TextInput
+            placeholder="CVV"
+            placeholderTextColor={colors.textSecondary}
+            style={[styles.input, styles.half]}
+            keyboardType="numeric"
+            secureTextEntry
+            value={cvv}
+            onChangeText={setCvv}
+          />
         </View>
 
         <Divider marginVertical={spacing.md} />
 
         <SectionTitle title="Billing Address" />
-        {field('Street address')}
+        <TextInput
+          placeholder="Street address"
+          placeholderTextColor={colors.textSecondary}
+          style={styles.input}
+          value={street}
+          onChangeText={setStreet}
+        />
         <View style={styles.row}>
-          {field('City', styles.half)}
-          {field('ZIP code', styles.half)}
-        </View>
-
-        <Divider marginVertical={spacing.md} />
-
-        <SectionTitle title="Promo Code" />
-        <View style={styles.row}>
-          {field('Enter code', styles.promoInput)}
-          <Pressable style={styles.applyButton} onPress={() => {}}>
-            <Text style={styles.applyText}>Apply</Text>
-          </Pressable>
+          <TextInput
+            placeholder="City"
+            placeholderTextColor={colors.textSecondary}
+            style={[styles.input, styles.half]}
+            value={city}
+            onChangeText={setCity}
+          />
+          <TextInput
+            placeholder="ZIP code"
+            placeholderTextColor={colors.textSecondary}
+            style={[styles.input, styles.half]}
+            value={zipCode}
+            onChangeText={setZipCode}
+          />
         </View>
 
         <Divider marginVertical={spacing.md} />
 
         <SectionTitle title="Order Summary" />
         <InfoRow
-          label={`${car.name} × ${breakdown.days} days`}
-          value={`$${breakdown.subtotal.toFixed(2)}`}
+          label={`${car.name} × ${rentalDays} days`}
+          value={`$${subtotal.toFixed(2)}`}
         />
-        {extrasCost > 0.005 && <InfoRow label="Extras" value={`$${extrasCost.toFixed(2)}`} />}
-        <InfoRow label="Taxes & fees" value={`$${breakdown.taxesAndFees.toFixed(2)}`} />
+        <InfoRow label="Taxes & fees" value={`$${taxesAndFees.toFixed(2)}`} />
         <Divider marginVertical={spacing.sm} />
         <InfoRow label="Total" value={`$${totalAmount}`} isBold />
       </ScrollView>
 
       <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-        <PrimaryButton title={`Pay $${totalAmount}`} onPress={handlePay} />
+        <PrimaryButton
+          title={submitting ? 'Processing Payment...' : `Pay $${totalAmount}`}
+          onPress={handlePay}
+          disabled={submitting}
+        />
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  steps: { marginTop: -spacing.xl, marginBottom: spacing.sm },
-  scrollContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxxl },
-  row: { flexDirection: 'row', gap: spacing.md },
-  half: { flex: 1 },
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: spacing.md,
+    fontFamily: typography.fontFamily,
+    fontSize: typography.sizes.md,
+    color: colors.textSecondary,
+  },
+  steps: {
+    marginTop: -spacing.xl,
+    marginBottom: spacing.sm,
+  },
+  scrollContent: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xxxl,
+  },
+  authBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#EBF5FF',
+    padding: spacing.md,
+    borderRadius: radii.sm,
+    marginBottom: spacing.lg,
+    gap: spacing.md,
+  },
+  authBannerContent: {
+    flex: 1,
+  },
+  authBannerTitle: {
+    fontFamily: typography.fontFamily,
+    fontSize: typography.sizes.sm,
+    fontWeight: typography.weights.bold,
+    color: colors.primary,
+  },
+  authBannerSub: {
+    fontFamily: typography.fontFamily,
+    fontSize: typography.sizes.xs,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  half: {
+    flex: 1,
+  },
   input: {
     backgroundColor: colors.surface,
     borderRadius: 8,
@@ -111,19 +363,6 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontFamily,
     fontSize: typography.sizes.md,
     color: colors.textPrimary,
-  },
-  promoInput: { flex: 1 },
-  applyButton: {
-    backgroundColor: colors.primary,
-    borderRadius: 8,
-    paddingHorizontal: spacing.xl,
-    marginBottom: spacing.md,
-    justifyContent: 'center',
-  },
-  applyText: {
-    color: colors.background,
-    fontFamily: typography.fontFamily,
-    fontWeight: typography.weights.bold,
   },
   bottomBar: {
     paddingTop: spacing.md,
