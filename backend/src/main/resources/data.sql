@@ -76,16 +76,3 @@ KEY(payment_id)
 VALUES
 (1, 1, 3800.00, DATE '2026-11-08', 'CREDIT_CARD', 'PAID'),
 (2, 2, 2550.00, DATE '2026-10-01', 'PAYPAL', 'PAID');
-
-
--- =========================
--- RESTART IDENTITY SEQUENCES
--- Prevents unique constraint collisions with auto-generated IDs
--- =========================
-
-ALTER TABLE customer ALTER COLUMN user_id RESTART WITH 100;
-ALTER TABLE location ALTER COLUMN location_id RESTART WITH 100;
-ALTER TABLE vehicle ALTER COLUMN vehicle_id RESTART WITH 100;
-ALTER TABLE reservation ALTER COLUMN reservation_id RESTART WITH 100;
-ALTER TABLE rental ALTER COLUMN rental_id RESTART WITH 100;
-ALTER TABLE payment ALTER COLUMN payment_id RESTART WITH 100;

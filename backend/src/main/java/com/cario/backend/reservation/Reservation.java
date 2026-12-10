@@ -24,6 +24,7 @@ public class Reservation {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @JsonIgnore
     private Integer reservationId;
 
     @ManyToOne(fetch = FetchType.LAZY)
