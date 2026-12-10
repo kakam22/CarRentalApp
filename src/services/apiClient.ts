@@ -30,7 +30,14 @@ async function request<T>(
   };
 
   try {
-    const response = await fetch(url, config);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000); // fail fast when offline
+    let response: Response;
+    try {
+      response = await fetch(url, { ...config, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
 
     if (response.status === 204) {
       return {} as T;

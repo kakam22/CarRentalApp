@@ -1,19 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import {ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, Text, View,} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton, SegmentedControl, TripCard } from '../components';
 import { useAuth } from '../context/AuthContext';
 import { mapReservationToTrip, reservationService } from '../services/reservationService';
 import { colors, spacing, typography } from '../theme';
 import { Trip, TripPeriod } from '../types';
+import { fetchWithCache } from '../services/cache';
 
 export interface TripsScreenProps {
   trips?: Trip[];
@@ -36,20 +29,23 @@ export const TripsScreen: React.FC<TripsScreenProps> = ({
   const [trips, setTrips] = useState<Trip[]>(propTrips ?? []);
   const [loading, setLoading] = useState(!propTrips);
   const [refreshing, setRefreshing] = useState(false);
+  const [failed, setFailed] = useState(false);  
 
   const loadTrips = useCallback(async () => {
-    try {
-      let reservations = [];
-      if (user && user.userId) {
-        reservations = await reservationService.getReservationsByCustomer(user.userId);
-      } else {
-        // Fallback to all reservations in backend
-        reservations = await reservationService.getAllReservations();
-      }
-      const mapped = reservations.map(mapReservationToTrip);
+    try { //every user can only access their own data 
+      const key = `trips:${user?.userId ?? 'all'}`;
+      const mapped = await fetchWithCache<Trip[]>(key, async () => {
+        const reservations =
+          user && user.userId
+            ? await reservationService.getReservationsByCustomer(user.userId)
+            : await reservationService.getAllReservations();
+        return reservations.map(mapReservationToTrip);
+      });
       setTrips(mapped);
+      setFailed(false);  
     } catch (e) {
       console.error('Failed to load reservations:', e);
+       setFailed(true);  
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -111,9 +107,11 @@ export const TripsScreen: React.FC<TripsScreenProps> = ({
 
   const renderEmpty = () => (
     <View style={styles.empty}>
-      <Text style={styles.emptyTitle}>
-        {period === 'upcoming' ? 'No upcoming trips' : 'No past trips'}
-      </Text>
+     <Text style={styles.emptyTitle}>
+       <Text style={styles.emptySubtitle}>
+        {failed? 'No saved trips yet. Connect once to load them.': period === 'upcoming'? 'Your booked rentals will appear here.': 'Completed and cancelled rentals will appear here.'}
+       </Text>
+     </Text>
       <Text style={styles.emptySubtitle}>
         {period === 'upcoming'
           ? 'Your booked rentals will appear here.'

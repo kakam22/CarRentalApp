@@ -1,5 +1,6 @@
 import { apiClient } from './apiClient';
 import { BackendVehicle, Car, VehicleStatus, VehicleType } from '../types';
+import { fetchWithCache } from './cache';
 
 const formatVehicleType = (type: VehicleType): string => {
   switch (type) {
@@ -48,15 +49,26 @@ export const mapVehicleToCar = (vehicle: BackendVehicle): Car => {
   };
 };
 
-export const vehicleService = {
-  getAllVehicles: async (): Promise<Car[]> => {
+const loadAllCars = () =>
+  fetchWithCache<Car[]>('cars', async () => {
     const list = await apiClient.get<BackendVehicle[]>('/api/vehicles');
     return list.map(mapVehicleToCar);
-  },
+  });
+
+export const vehicleService = {
+  getAllVehicles: loadAllCars,
 
   getVehicleById: async (id: number | string): Promise<Car> => {
-    const vehicle = await apiClient.get<BackendVehicle>(`/api/vehicles/${id}`);
-    return mapVehicleToCar(vehicle);
+    try {
+      const vehicle = await apiClient.get<BackendVehicle>(`/api/vehicles/${id}`);
+      return mapVehicleToCar(vehicle);
+    } catch (e) {
+      // Offline: look the car up in the saved list
+      const cars = await loadAllCars().catch(() => [] as Car[]);
+      const saved = cars.find((c) => c.id === String(id));
+      if (saved) return saved;
+      throw e;
+    }
   },
 
   getVehiclesByType: async (type: VehicleType): Promise<Car[]> => {
