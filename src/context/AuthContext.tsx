@@ -1,5 +1,5 @@
-import { createContext, ReactNode, useContext, useState } from 'react';
-import { User } from '../types';
+import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';import { User } from '../types';
 import * as authService from '../services/authService';
 
 export const GUEST_USER: User = {
@@ -22,10 +22,32 @@ type AuthContextValue = {
   logOut: () => void;
 };
 
+const USER_KEY = 'auth:user';
+
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUserState] = useState<User | null>(null);
+  const [ready, setReady] = useState(false);
+
+  // On startup restore the saved user
+  useEffect(() => {
+    AsyncStorage.getItem(USER_KEY)
+      .then((saved) => {
+        if (saved) setUserState(JSON.parse(saved) as User);
+      })
+      .catch(() => {})
+      .finally(() => setReady(true));
+  }, []);
+
+  // Same as before but also saves or removes the user on the device
+  const setUser = (next: User | null) => {
+    setUserState(next);
+    const save = next
+      ? AsyncStorage.setItem(USER_KEY, JSON.stringify(next))
+      : AsyncStorage.removeItem(USER_KEY);
+    save.catch(() => {});
+  };
 
   const value: AuthContextValue = {
     user,
@@ -40,6 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     continueAsGuest: () => setUser(GUEST_USER),
     logOut: () => setUser(null),
   };
+  if (!ready) return null;
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

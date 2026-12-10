@@ -1,18 +1,7 @@
 import { useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { AuthError } from '../services/authService';
 
@@ -21,7 +10,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Login / front page (wireframe page 1).
 // Credentials are authenticated against the backend /auth/login endpoint.
 export default function LoginScreen() {
-  const { logIn, continueAsGuest } = useAuth();
+  const { user, logIn, continueAsGuest } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -70,7 +59,7 @@ export default function LoginScreen() {
   const handleSocial = (provider: string) => {
     Alert.alert(`${provider} login`, 'Coming soon.');
   };
-
+  if (user) return <Redirect href="/(tabs)/search" />;
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
