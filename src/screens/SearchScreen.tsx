@@ -1,23 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import {ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, View,} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import {
-  CarCard,
-  FilterChip,
-  Header,
-  ImagePlaceholder,
-  SearchBar,
-} from '../components';
+import { FilterChip, CarCard, Header, ImagePlaceholder, SearchBar,} from '../components';
 import { vehicleService } from '../services/vehicleService';
 import { locationService } from '../services/locationService';
 import { colors, radii, spacing, typography } from '../theme';
@@ -50,6 +36,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   const [refreshing, setRefreshing] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [failed, setFailed] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -59,8 +46,10 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
       ]);
       setCars(fetchedCars);
       setLocations(fetchedLocations);
+      setFailed(false);  
     } catch (e) {
       console.error('Failed to fetch data from backend:', e);
+      setFailed(true);   
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -189,7 +178,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
           ListHeaderComponent={renderListHeader}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>No vehicles available.</Text>
+              <Text style={styles.emptyText}> {failed ? 'No connection and no saved data yet.' : 'No vehicles available.'}</Text>
             </View>
           }
           refreshControl={

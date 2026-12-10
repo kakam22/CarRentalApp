@@ -1,9 +1,12 @@
 import { apiClient } from './apiClient';
 import { BackendLocation } from '../types';
+import { fetchWithCache } from './cache';
 
 export const locationService = {
-  getAllLocations: () =>
-    apiClient.get<BackendLocation[]>('/api/locations'),
+ getAllLocations: () =>
+    fetchWithCache<BackendLocation[]>('locations', () =>
+      apiClient.get<BackendLocation[]>('/api/locations')
+    ),
 
   getLocationById: (id: number) =>
     apiClient.get<BackendLocation>(`/api/locations/${id}`),
