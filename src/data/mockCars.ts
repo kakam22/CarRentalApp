@@ -1,5 +1,12 @@
-import { BookingDetails, Car } from '../types';
 
+import { BookingDetails, Car } from '../types';
+import { getCachedCar } from '../services/api';
+
+// ==============================
+// Mock vehicle data
+// ==============================
+
+// Sample vehicle data used for testing and displaying cars
 export const mockCars: Car[] = [
   {
     id: 'sedan-model-a',
@@ -41,6 +48,7 @@ export const mockCars: Car[] = [
       'Heated seats',
     ],
   },
+  // Additional sample cars
   {
     id: 'compact-model-c',
     name: 'Compact Model C',
@@ -138,6 +146,11 @@ export const mockCars: Car[] = [
   },
 ];
 
+// ==============================
+// Default booking information
+// ==============================
+
+// Sample booking details used when no booking information is provided
 export const dummyBooking: BookingDetails = {
   pickupLocation: 'Airport Terminal 1',
   pickupDate: 'Sep 25',
@@ -146,10 +159,14 @@ export const dummyBooking: BookingDetails = {
   returnDate: 'Sep 28',
   returnTime: '10:00 AM',
   taxesAndFees: 18.50,
-  // Difference between Sep 28 and Sep 25 is 3 days
   days: 3,
 };
 
+// ==============================
+// Price calculation
+// ==============================
+
+// Defines the structure of the price breakdown
 export interface PriceBreakdown {
   dailyRate: number;
   days: number;
@@ -158,13 +175,26 @@ export interface PriceBreakdown {
   total: number;
 }
 
-export function computePriceBreakdown(pricePerDay: number, booking: BookingDetails = dummyBooking): PriceBreakdown {
+// Calculates the total rental price
+export function computePriceBreakdown(
+  pricePerDay: number,
+  booking: BookingDetails = dummyBooking
+): PriceBreakdown {
+
+  // Gets the daily rate and rental period
   const dailyRate = pricePerDay;
   const days = booking.days;
+
+  // Calculates the rental cost before taxes and fees
   const subtotal = dailyRate * days;
+
+  // Gets the additional taxes and fees
   const taxesAndFees = booking.taxesAndFees;
+
+  // Calculates the final price
   const total = subtotal + taxesAndFees;
 
+  // Returns all price details
   return {
     dailyRate,
     days,
@@ -174,7 +204,15 @@ export function computePriceBreakdown(pricePerDay: number, booking: BookingDetai
   };
 }
 
+// ==============================
+// Get a car by ID
+// ==============================
+
+// Finds a car using its ID
 export function getCarById(id: string): Car {
-  const found = mockCars.find((car) => car.id === id);
-  return found ?? mockCars[0];
+
+  // First checks the cached data
+  // If not found, searches the mock data
+  // If still not found, returns the first sample car
+  return getCachedCar(id) ?? mockCars.find((car) => car.id === id) ?? mockCars[0];
 }

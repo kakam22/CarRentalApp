@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+
+import React, { useCallback, useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,10 +19,15 @@ import {
   ImagePlaceholder,
   SearchBar,
 } from '../components';
-import { mockCars } from '../data/mockCars';
+import { getVehicles } from '../services/api';
 import { colors, radii, spacing, typography } from '../theme';
 import { Car } from '../types';
 
+// ==============================
+// Screen props
+// ==============================
+
+// Defines the optional properties and functions for this screen
 export interface SearchScreenProps {
   userName?: string;
   onSelectCar?: (carId: string) => void;
@@ -29,7 +37,12 @@ export interface SearchScreenProps {
   onHeaderRightPress?: () => void;
 }
 
+// Available filter options
 const FILTER_OPTIONS = ['Price', 'Car Type', 'Transmission', 'Seats'];
+
+// ==============================
+// Search Screen
+// ==============================
 
 export const SearchScreen: React.FC<SearchScreenProps> = ({
   userName = 'User Name',
@@ -39,25 +52,79 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   onMenuPress,
   onHeaderRightPress,
 }) => {
+
+  // Stores the currently selected filter
   const [selectedFilter, setSelectedFilter] = useState<string | null>(null);
 
+  // Stores vehicle data and screen states
+  const [cars, setCars] = useState<Car[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [fromCache, setFromCache] = useState(false);
+
+  // ==============================
+  // Load vehicle data
+  // ==============================
+
+  // Gets vehicle data from the backend
+  const loadCars = useCallback(async () => {
+    setLoading(true);
+
+    const result = await getVehicles();
+
+    // Updates the screen when data is received successfully
+    if (result.ok) {
+      setCars(result.data);
+      setFromCache(result.fromCache);
+      setError(null);
+    } else {
+      // Saves the error message if the request fails
+      setError(result.error);
+    }
+
+    // Finishes the loading state
+    setLoading(false);
+  }, []);
+
+  // Loads vehicle data when the screen is first opened
+  useEffect(() => {
+    loadCars();
+  }, [loadCars]);
+
+  // ==============================
+  // Handle car selection
+  // ==============================
+
+  // Opens the selected car's detail screen
   const handleCarPress = (carId: string) => {
+    // Uses the custom function if it is provided
     if (onSelectCar) {
       onSelectCar(carId);
       return;
     }
+
+    // Otherwise, navigates to the car details screen
     router.push({ pathname: '/car-details', params: { carId } });
   };
 
+  // ==============================
+  // Handle filter selection
+  // ==============================
+
+  // Selects or deselects a filter when pressed
   const handleFilterToggle = (filter: string) => {
     setSelectedFilter((prev) => (prev === filter ? null : filter));
   };
 
-  // Header, Hero, Floating Search Bar, and Filter Chips inside ListHeaderComponent
-  // so the whole page scrolls smoothly as one single page.
+  // ==============================
+  // List header section
+  // ==============================
+
+  // Creates the header displayed above the vehicle list
   const renderListHeader = () => (
     <View style={styles.listHeaderContainer}>
-      {/* Hero Section */}
+
+      {/* Main banner with greeting */}
       <View style={styles.heroWrapper}>
         <ImagePlaceholder
           height={spacing.heroHeight}
@@ -67,14 +134,14 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
           textColor={colors.textSecondary}
         />
 
-        {/* Hero Text Overlay */}
+        {/* Displays the user's name and greeting */}
         <View style={styles.heroTextOverlay}>
           <Text style={styles.heroGreeting}>Hello, {userName}</Text>
           <Text style={styles.heroSubtitle}>{"What's your next destination?"}</Text>
         </View>
       </View>
 
-      {/* Floating Search Bar */}
+      {/* Search bar for destinations and filters */}
       <View style={styles.searchBarWrapper}>
         <SearchBar
           title="Search for destinations?"
@@ -84,7 +151,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
         />
       </View>
 
-      {/* Filter Chips Horizontal Row */}
+      {/* Horizontal list of filter options */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -92,7 +159,9 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
         style={styles.filterChipsContainer}
       >
         {FILTER_OPTIONS.map((filter) => {
+          // Checks whether the current filter is selected
           const isSelected = selectedFilter === filter;
+
           return (
             <FilterChip
               key={filter}
@@ -107,9 +176,14 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
     </View>
   );
 
+  // ==============================
+  // Main screen layout
+  // ==============================
+
   return (
     <SafeAreaView edges={['top']} style={styles.safeArea}>
-      {/* Screen Header */}
+
+      {/* Screen header with menu and action buttons */}
       <Header
         title="CarRental"
         leftIcon={<Ionicons name="menu-outline" size={26} color={colors.textPrimary} />}
@@ -120,14 +194,41 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
         onRightPress={onHeaderRightPress ?? (() => console.log('Header action pressed'))}
       />
 
-      {/* Main Single-Scrollable List */}
+      {/* Shows a message when saved data is used offline */}
+      {fromCache && (
+        <Text style={styles.offlineBanner}>Offline – showing saved data</Text>
+      )}
+
+      {/* Displays the vehicle list in a scrollable layout */}
       <FlatList
-        data={mockCars}
+        data={cars}
         keyExtractor={(item: Car) => item.id}
         renderItem={({ item }: { item: Car }) => (
           <CarCard car={item} onPress={handleCarPress} />
         )}
+
+        // Displays the banner, search bar, and filters above the list
         ListHeaderComponent={renderListHeader}
+
+        // Displays loading, error, or empty states when there are no cars
+        ListEmptyComponent={
+          loading ? (
+            <ActivityIndicator style={styles.stateBox} color={colors.textPrimary} />
+          ) : (
+            <View style={styles.stateBox}>
+              <Text style={styles.stateText}>
+                {error ? `Could not load cars: ${error}` : 'No cars available'}
+              </Text>
+
+              {/* Allows the user to retry loading vehicle data */}
+              {error && (
+                <Pressable onPress={loadCars}>
+                  <Text style={styles.retryText}>Try again</Text>
+                </Pressable>
+              )}
+            </View>
+          )
+        }
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       />
@@ -135,6 +236,11 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   );
 };
 
+// ==============================
+// Screen styles
+// ==============================
+
+// Defines the layout, colors, spacing, and text styles
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
@@ -185,6 +291,31 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: spacing.xxxl,
+  },
+  offlineBanner: {
+    backgroundColor: colors.heroSurface,
+    color: colors.textPrimary,
+    textAlign: 'center',
+    paddingVertical: spacing.xs,
+    fontFamily: typography.fontFamily,
+    fontSize: typography.sizes.md,
+  },
+  stateBox: {
+    padding: spacing.lg,
+    alignItems: 'center',
+  },
+  stateText: {
+    color: colors.textSecondary,
+    textAlign: 'center',
+    fontFamily: typography.fontFamily,
+    fontSize: typography.sizes.md,
+  },
+  retryText: {
+    color: colors.textPrimary,
+    textDecorationLine: 'underline',
+    marginTop: spacing.sm,
+    fontFamily: typography.fontFamily,
+    fontSize: typography.sizes.md,
   },
 });
 
