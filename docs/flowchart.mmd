@@ -1,0 +1,48 @@
+%% User flowchart for the Car Rental App.
+%% Edit this file and re-render with:  npx -p @mermaid-js/mermaid-cli mmdc -i docs/flowchart.mmd -o docs/flowchart.png -s 2 -b white
+flowchart TD
+    start([Open app]) --> login[Login screen]
+
+    %% ---------- Login ----------
+    login --> loginChoice{What does<br/>the user tap?}
+    loginChoice -- "Log In" --> formOk{Valid email and<br/>password entered?}
+    formOk -- No --> formErr[Show input error] --> login
+    formOk -- Yes --> credOk{Email and password<br/>match a user?}
+    credOk -- No --> credErr[Show 'Wrong email<br/>or password'] --> login
+    credOk -- Yes --> search
+    loginChoice -- "Continue as guest" --> search
+    loginChoice -- "Sign Up" --> signup[Sign Up page]:::todo
+    loginChoice -- "Forgot password?" --> forgot[Forgot Password page]:::todo
+    loginChoice -- "Google / Apple / Facebook" --> social[Show 'Coming soon'] --> login
+
+    %% ---------- Main app (bottom tabs) ----------
+    subgraph tabs [Main app - bottom tab bar]
+        direction TB
+        search[Search: list of cars]
+        trips[My Trips]
+        profile[Profile]
+    end
+
+    %% ---------- Booking flow ----------
+    search -- "Optional: filter by<br/>price, type, etc." --> search
+    search -- "Tap a car" --> details[Car Details<br/>specs, price, features]
+    details -- "Book Now" --> trip[Step 1: Trip Details<br/>pickup and return]
+    trip --> extras{Add extras?<br/>insurance, GPS, child seat}
+    extras -- Yes --> addExtras[Add extra cost<br/>to total] --> pay
+    extras -- No --> pay[Step 2: Payment<br/>card, billing, promo code]
+    pay -- "Pay" --> confirm[Step 3: Booking Confirmed<br/>summary and booking ID]
+    confirm -- "View Trip" --> trips
+    confirm -- "Done" --> search
+
+    %% ---------- Trips ----------
+    trips --> tripTab{Upcoming or Past?}
+    tripTab --> hasTrips{Any trips?}
+    hasTrips -- Yes --> tripList[Show trip cards<br/>with status]
+    hasTrips -- No --> empty[Show 'No trips yet']
+    empty -- "Browse cars<br/>(Upcoming only)" --> search
+
+    %% ---------- Profile ----------
+    profile -- "Account settings" --> settings[Payment methods, Personal info,<br/>Notifications, Help]:::todo
+    profile -- "Log out" --> login
+
+    classDef todo stroke-dasharray: 5 5,fill:#f5f5f5,color:#777
