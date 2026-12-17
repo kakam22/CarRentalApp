@@ -99,6 +99,8 @@ public class UserInfoService {
         existingUser.setFirstName(updatedUser.getFirstName());
         existingUser.setLastName(updatedUser.getLastName());
         existingUser.setEmail(updatedUser.getEmail());
+        String phone = updatedUser.getPhone();
+        existingUser.setPhone(phone == null || phone.isBlank() ? null : phone.trim());
 
         return repository.save(existingUser);
     }

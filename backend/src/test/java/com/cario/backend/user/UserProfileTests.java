@@ -41,6 +41,12 @@ class UserProfileTests {
                 """.formatted(firstName, lastName, email);
     }
 
+    private static String profileJson(String firstName, String lastName, String email, String phone) {
+        return """
+                {"firstName": "%s", "lastName": "%s", "email": "%s", "phone": "%s"}
+                """.formatted(firstName, lastName, email, phone);
+    }
+
     @Test
     void editProfile_withoutPassword_updatesNameAndEmail() throws Exception {
         mockMvc.perform(put("/auth/users/1")
@@ -54,6 +60,34 @@ class UserProfileTests {
         UserInfo saved = userRepository.findById(1).orElseThrow();
         assertThat(saved.getFirstName()).isEqualTo("Johnny");
         assertThat(saved.getPassword()).isEqualTo("password123");
+    }
+
+    @Test
+    void editProfile_savesPhoneNumber() throws Exception {
+        mockMvc.perform(put("/auth/users/2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileJson("Jane", "Smith", "jane@example.com", "+45 87 65 43 21")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phone").value("+45 87 65 43 21"));
+    }
+
+    @Test
+    void editProfile_withEmptyPhone_removesIt() throws Exception {
+        mockMvc.perform(put("/auth/users/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileJson("John", "Doe", "john@example.com", "")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phone").doesNotExist());
+
+        assertThat(userRepository.findById(1).orElseThrow().getPhone()).isNull();
+    }
+
+    @Test
+    void editProfile_withInvalidPhone_isRejected() throws Exception {
+        mockMvc.perform(put("/auth/users/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileJson("John", "Doe", "john@example.com", "call me")))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

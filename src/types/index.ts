@@ -10,6 +10,7 @@ export interface BackendUser {
   firstName: string;
   lastName: string;
   email: string;
+  phone?: string | null;
 }
 
 export interface BackendLocation {
@@ -123,5 +124,6 @@ export interface User {
   firstName?: string;
   lastName?: string;
   email: string;
+  phone?: string;
   isGuest: boolean;
 }

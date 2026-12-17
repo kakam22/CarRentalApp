@@ -17,6 +17,8 @@ import { AuthError } from '../services/authService';
 import { colors, radii, spacing, typography } from '../theme';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Same rule as the backend: optional, 8-20 digits, may start with + and contain spaces
+const PHONE_PATTERN = /^\+?[0-9 ]{8,20}$/;
 
 // FR-6.2 (edit profile) and FR-6.3 (delete profile)
 export default function EditProfileScreen() {
@@ -24,6 +26,7 @@ export default function EditProfileScreen() {
   const [firstName, setFirstName] = useState(user?.firstName ?? '');
   const [lastName, setLastName] = useState(user?.lastName ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
+  const [phone, setPhone] = useState(user?.phone ?? '');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -34,6 +37,9 @@ export default function EditProfileScreen() {
     if (!firstName.trim()) return setError('Please enter your first name.');
     if (!lastName.trim()) return setError('Please enter your last name.');
     if (!EMAIL_PATTERN.test(email.trim())) return setError('Please enter a valid email address.');
+    if (phone.trim() && !PHONE_PATTERN.test(phone.trim())) {
+      return setError('Please enter a valid phone number, e.g. +45 12 34 56 78.');
+    }
 
     setError(null);
     setSaving(true);
@@ -42,6 +48,7 @@ export default function EditProfileScreen() {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         email: email.trim(),
+        phone: phone.trim(),
       });
       Alert.alert('Profile saved', 'Your changes have been saved.');
       router.back();
@@ -131,6 +138,22 @@ export default function EditProfileScreen() {
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
+          />
+
+          <Text style={styles.label}>Phone (optional)</Text>
+          <TextInput
+            style={styles.input}
+            accessibilityLabel="Phone"
+            value={phone}
+            onChangeText={(t) => {
+              setPhone(t);
+              setError(null);
+            }}
+            editable={!busy}
+            placeholder="+45 12 34 56 78"
+            placeholderTextColor="#999"
+            autoComplete="tel"
+            keyboardType="phone-pad"
           />
 
           {error && (

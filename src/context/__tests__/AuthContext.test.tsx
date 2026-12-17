@@ -43,12 +43,15 @@ describe('AuthContext profile actions', () => {
     const updated = { ...john, firstName: 'Johnny', name: 'Johnny Doe' };
     (authService.updateProfile as jest.Mock).mockResolvedValue(updated);
 
-    await act(() => result.current.updateProfile({ firstName: 'Johnny', lastName: 'Doe', email: john.email }));
+    await act(() =>
+      result.current.updateProfile({ firstName: 'Johnny', lastName: 'Doe', email: john.email, phone: '' })
+    );
 
     expect(authService.updateProfile).toHaveBeenCalledWith(1, {
       firstName: 'Johnny',
       lastName: 'Doe',
       email: 'john@example.com',
+      phone: '',
     });
     expect(result.current.user?.name).toBe('Johnny Doe');
     await waitFor(async () =>
