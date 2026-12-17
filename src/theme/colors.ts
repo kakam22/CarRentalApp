@@ -40,6 +40,9 @@ export const colors = {
   statusCancelledBg: '#F7E3E3',
   statusCancelledText: '#8B3A3A',
 
+  // Error messages (e.g. form validation). #C62828 on white is 5.6:1, passing WCAG AA for body text.
+  danger: '#C62828',
+
   // Status & shadows
   shadow: '#000000',
   transparent: 'transparent',

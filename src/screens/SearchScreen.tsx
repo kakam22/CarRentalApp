@@ -38,23 +38,29 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [failed, setFailed] = useState(false);
 
-  const loadData = useCallback(async () => {
-    try {
-      const [fetchedCars, fetchedLocations] = await Promise.all([
+  // State is only set inside the promise callbacks, once the request has finished,
+  // so calling this from useEffect does not trigger a synchronous re-render.
+  const loadData = useCallback(
+    () =>
+      Promise.all([
         vehicleService.getAllVehicles(),
-        locationService.getAllLocations().catch(() => []),
-      ]);
-      setCars(fetchedCars);
-      setLocations(fetchedLocations);
-      setFailed(false);  
-    } catch (e) {
-      console.error('Failed to fetch data from backend:', e);
-      setFailed(true);   
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+        locationService.getAllLocations().catch(() => [] as BackendLocation[]),
+      ])
+        .then(([fetchedCars, fetchedLocations]) => {
+          setCars(fetchedCars);
+          setLocations(fetchedLocations);
+          setFailed(false);
+        })
+        .catch((e) => {
+          console.error('Failed to fetch data from backend:', e);
+          setFailed(true);
+        })
+        .finally(() => {
+          setLoading(false);
+          setRefreshing(false);
+        }),
+    []
+  );
 
   useEffect(() => {
     if (!propCars) {

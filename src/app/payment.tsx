@@ -56,11 +56,14 @@ export default function PaymentScreen() {
   const pickupLocationName = params.pickupLocationName ?? 'Odense Central, Denmark';
   const returnLocationName = params.returnLocationName ?? 'Odense Central, Denmark';
 
-  // Dates in YYYY-MM-DD
-  const today = new Date().toISOString().split('T')[0];
-  const threeDaysLater = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-  const pickupDate = params.pickupDate ?? today;
-  const returnDate = params.returnDate ?? threeDaysLater;
+  // Default dates in YYYY-MM-DD, worked out once on mount so they stay stable across re-renders
+  const [defaultDates] = useState(() => {
+    const now = Date.now();
+    const toDay = (ms: number) => new Date(ms).toISOString().split('T')[0];
+    return { today: toDay(now), threeDaysLater: toDay(now + 3 * 24 * 60 * 60 * 1000) };
+  });
+  const pickupDate = params.pickupDate ?? defaultDates.today;
+  const returnDate = params.returnDate ?? defaultDates.threeDaysLater;
   const rentalDays = Number(params.rentalDays ?? '3');
 
   useEffect(() => {
