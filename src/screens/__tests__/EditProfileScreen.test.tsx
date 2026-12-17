@@ -14,7 +14,7 @@ const mockDeleteAccount = jest.fn();
 
 const loggedIn = () =>
   (useAuth as jest.Mock).mockReturnValue({
-    user: { id: '1', userId: 1, name: 'John Doe', firstName: 'John', lastName: 'Doe', email: 'john@example.com', isGuest: false },
+    user: { id: '1', userId: 1, name: 'John Doe', firstName: 'John', lastName: 'Doe', email: 'john@example.com', phone: '+45 12 34 56 78', isGuest: false },
     updateProfile: mockUpdateProfile,
     deleteAccount: mockDeleteAccount,
   });
@@ -34,6 +34,7 @@ describe('EditProfileScreen', () => {
     expect(screen.getByLabelText('First name').props.value).toBe('John');
     expect(screen.getByLabelText('Last name').props.value).toBe('Doe');
     expect(screen.getByLabelText('Email').props.value).toBe('john@example.com');
+    expect(screen.getByLabelText('Phone').props.value).toBe('+45 12 34 56 78');
   });
 
   it('saves the trimmed changes and goes back (FR-6.2)', async () => {
@@ -44,7 +45,32 @@ describe('EditProfileScreen', () => {
     await fireEvent.press(screen.getByLabelText('Save changes'));
 
     await waitFor(() => expect(router.back).toHaveBeenCalled());
-    expect(mockUpdateProfile).toHaveBeenCalledWith({ firstName: 'Johnny', lastName: 'Doe', email: 'john@example.com' });
+    expect(mockUpdateProfile).toHaveBeenCalledWith({
+      firstName: 'Johnny',
+      lastName: 'Doe',
+      email: 'john@example.com',
+      phone: '+45 12 34 56 78',
+    });
+  });
+
+  it('does not save an invalid phone number', async () => {
+    await render(<EditProfileScreen />);
+
+    await fireEvent.changeText(screen.getByLabelText('Phone'), 'call me');
+    await fireEvent.press(screen.getByLabelText('Save changes'));
+
+    expect(screen.getByText(/valid phone number/)).toBeTruthy();
+    expect(mockUpdateProfile).not.toHaveBeenCalled();
+  });
+
+  it('lets the phone number be removed', async () => {
+    mockUpdateProfile.mockResolvedValue(undefined);
+    await render(<EditProfileScreen />);
+
+    await fireEvent.changeText(screen.getByLabelText('Phone'), '   ');
+    await fireEvent.press(screen.getByLabelText('Save changes'));
+
+    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledWith(expect.objectContaining({ phone: '' })));
   });
 
   it('does not save an invalid email', async () => {

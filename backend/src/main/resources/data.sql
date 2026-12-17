@@ -2,12 +2,12 @@
 -- CUSTOMERS
 -- =========================
 
-MERGE INTO customer (user_id, first_name, last_name, email, password)
+MERGE INTO customer (user_id, first_name, last_name, email, phone, password)
 KEY(user_id)
 VALUES
-(1, 'John', 'Doe', 'john@example.com', 'password123'),
-(2, 'Jane', 'Smith', 'jane@example.com', 'password123'),
-(3, 'Michael', 'Johnson', 'michael@example.com', 'password123');
+(1, 'John', 'Doe', 'john@example.com', '+45 12 34 56 78', 'password123'),
+(2, 'Jane', 'Smith', 'jane@example.com', NULL, 'password123'),
+(3, 'Michael', 'Johnson', 'michael@example.com', NULL, 'password123');
 
 
 -- =========================

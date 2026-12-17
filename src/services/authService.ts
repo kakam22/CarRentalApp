@@ -10,6 +10,7 @@ export const mapBackendUser = (backendUser: BackendUser): User => ({
   firstName: backendUser.firstName,
   lastName: backendUser.lastName,
   email: backendUser.email,
+  phone: backendUser.phone ?? undefined,
   isGuest: false,
 });
 
@@ -40,6 +41,7 @@ export interface ProfileChanges {
   firstName: string;
   lastName: string;
   email: string;
+  phone: string; // empty string removes the phone number
 }
 
 // FR-6.2: save the edited profile on the backend and return the updated user.

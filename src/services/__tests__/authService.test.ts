@@ -9,7 +9,7 @@ jest.mock('../userService', () => ({
 const mockUpdateUser = userService.updateUser as jest.Mock;
 const mockDeleteUser = userService.deleteUser as jest.Mock;
 
-const changes = { firstName: 'Johnny', lastName: 'Doe', email: 'johnny@example.com' };
+const changes = { firstName: 'Johnny', lastName: 'Doe', email: 'johnny@example.com', phone: '+45 12 34 56 78' };
 
 describe('mapBackendUser', () => {
   it('maps the backend user to the app user', () => {
@@ -36,6 +36,7 @@ describe('updateProfile (FR-6.2)', () => {
     expect(mockUpdateUser).toHaveBeenCalledWith(1, changes);
     expect(user.name).toBe('Johnny Doe');
     expect(user.email).toBe('johnny@example.com');
+    expect(user.phone).toBe('+45 12 34 56 78');
   });
 
   it('explains when the email belongs to another account', async () => {
