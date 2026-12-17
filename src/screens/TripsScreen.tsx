@@ -31,25 +31,30 @@ export const TripsScreen: React.FC<TripsScreenProps> = ({
   const [refreshing, setRefreshing] = useState(false);
   const [failed, setFailed] = useState(false);  
 
-  const loadTrips = useCallback(async () => {
-    try { //every user can only access their own data 
-      const key = `trips:${user?.userId ?? 'all'}`;
-      const mapped = await fetchWithCache<Trip[]>(key, async () => {
-        const reservations =
-          user && user.userId
-            ? await reservationService.getReservationsByCustomer(user.userId)
-            : await reservationService.getAllReservations();
-        return reservations.map(mapReservationToTrip);
+  // State is only set inside the promise callbacks, once the request has finished,
+  // so calling this from useEffect does not trigger a synchronous re-render.
+  const loadTrips = useCallback(() => {
+    // every user can only access their own data
+    const key = `trips:${user?.userId ?? 'all'}`;
+    return fetchWithCache<Trip[]>(key, async () => {
+      const reservations =
+        user && user.userId
+          ? await reservationService.getReservationsByCustomer(user.userId)
+          : await reservationService.getAllReservations();
+      return reservations.map(mapReservationToTrip);
+    })
+      .then((mapped) => {
+        setTrips(mapped);
+        setFailed(false);
+      })
+      .catch((e) => {
+        console.error('Failed to load reservations:', e);
+        setFailed(true);
+      })
+      .finally(() => {
+        setLoading(false);
+        setRefreshing(false);
       });
-      setTrips(mapped);
-      setFailed(false);  
-    } catch (e) {
-      console.error('Failed to load reservations:', e);
-       setFailed(true);  
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
   }, [user]);
 
   useEffect(() => {
