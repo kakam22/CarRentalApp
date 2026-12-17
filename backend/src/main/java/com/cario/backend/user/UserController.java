@@ -70,10 +70,10 @@ public class UserController {
     @PutMapping("/users/{userId}")
     public ResponseEntity<UserInfo> updateUser(
             @PathVariable Integer userId,
-            @Valid @RequestBody UserInfo userInfo) {
+            @Valid @RequestBody UserUpdateRequest request) {
 
         return ResponseEntity.ok(
-                service.updateUser(userId, userInfo)
+                service.updateUser(userId, request)
         );
     }
 

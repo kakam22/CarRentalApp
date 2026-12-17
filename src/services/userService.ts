@@ -29,7 +29,7 @@ export const userService = {
   getUserByEmail: (email: string) =>
     apiClient.get<BackendUser>(`/auth/users/email/${encodeURIComponent(email)}`),
 
-  updateUser: (userId: number, data: Partial<BackendUser>) =>
+  updateUser: (userId: number, data: Pick<BackendUser, 'firstName' | 'lastName' | 'email'>) =>
     apiClient.put<BackendUser>(`/auth/users/${userId}`, data),
 
   deleteUser: (userId: number) =>
