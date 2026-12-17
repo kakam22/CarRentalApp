@@ -1,6 +1,7 @@
 
 package com.cario.backend.user;
 
+import com.cario.backend.reservation.ReservationRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -13,9 +14,14 @@ import java.util.List;
 public class UserInfoService {
 
     private final UserInfoRepository repository;
+    private final ReservationRepository reservationRepository;
 
-    public UserInfoService(UserInfoRepository repository) {
+    public UserInfoService(
+            UserInfoRepository repository,
+            ReservationRepository reservationRepository
+    ) {
         this.repository = repository;
+        this.reservationRepository = reservationRepository;
     }
 
     // Register new user
@@ -77,7 +83,7 @@ public class UserInfoService {
     @Transactional
     public UserInfo updateUser(
             Integer userId,
-            UserInfo updatedUser
+            UserUpdateRequest updatedUser
     ) {
 
         UserInfo existingUser = getUserById(userId);
@@ -97,9 +103,14 @@ public class UserInfoService {
         return repository.save(existingUser);
     }
 
-    // Delete user
+    // Delete user (FR-6.3). Reservations point to the customer, so they are
+    // unlinked first: the booking records stay for the rental company, but no
+    // longer refer to the deleted person.
+    @Transactional
     public void deleteUser(Integer userId) {
         UserInfo user = getUserById(userId);
+        reservationRepository.findByUser_UserId(userId)
+                .forEach(reservation -> reservation.setUser(null));
         repository.delete(user);
     }
 }

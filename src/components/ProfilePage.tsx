@@ -11,6 +11,7 @@ type Props = {
     userName?: string;
     userEmail?: string;
     onLogout?: () => void;
+    onSettingPress?: (key: SettingKey) => void;
 };
 
 const SETTINGS = [
@@ -20,10 +21,13 @@ const SETTINGS = [
     { key: "help", label: "Help & support" },
 ] as const;
 
+export type SettingKey = (typeof SETTINGS)[number]["key"];
+
 export default function ProfileScreen({
                                           userName = "User Name",
                                           userEmail = "user@email.com",
                                           onLogout,
+                                          onSettingPress,
                                       }: Props) {
     return (
         <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -50,9 +54,9 @@ export default function ProfileScreen({
                     <Pressable
                         key={item.key}
                         style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-                        onPress={() => {
-                            // TODO: navigate to the matching screen
-                        }}
+                        onPress={() => onSettingPress?.(item.key)}
+                        accessibilityRole="button"
+                        accessibilityLabel={item.label}
                     >
                         <Text style={styles.rowLabel}>{item.label}</Text>
                         <Text style={styles.chevron}>›</Text>
@@ -62,6 +66,8 @@ export default function ProfileScreen({
                 <Pressable
                     style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
                     onPress={onLogout}
+                    accessibilityRole="button"
+                    accessibilityLabel="Log out"
                 >
                     <Text style={styles.logout}>Log out</Text>
                 </Pressable>

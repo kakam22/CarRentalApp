@@ -1,5 +1,6 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';import { User } from '../types';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { User } from '../types';
 import * as authService from '../services/authService';
 
 export const GUEST_USER: User = {
@@ -20,6 +21,8 @@ type AuthContextValue = {
   ) => Promise<void>;
   continueAsGuest: () => void;
   logOut: () => void;
+  updateProfile: (changes: authService.ProfileChanges) => Promise<void>;
+  deleteAccount: () => Promise<void>;
 };
 
 const USER_KEY = 'auth:user';
@@ -61,6 +64,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     continueAsGuest: () => setUser(GUEST_USER),
     logOut: () => setUser(null),
+    updateProfile: async (changes) => {
+      if (!user?.userId) throw new authService.AuthError('Log in to edit your profile.');
+      const updated = await authService.updateProfile(user.userId, changes);
+      setUser(updated);
+    },
+    deleteAccount: async () => {
+      if (!user?.userId) throw new authService.AuthError('Log in to delete your account.');
+      await authService.deleteAccount(user.userId);
+      // Remove this user's saved trips from the device as well
+      await AsyncStorage.removeItem(`trips:${user.userId}`).catch(() => {});
+      setUser(null);
+    },
   };
   if (!ready) return null;
 
