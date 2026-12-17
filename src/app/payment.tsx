@@ -18,9 +18,15 @@ import { vehicleService } from '../services/vehicleService';
 import { reservationService } from '../services/reservationService';
 import { rentalService } from '../services/rentalService';
 import { paymentService } from '../services/paymentService';
+import { CheckoutMethod, validateCard, validateMobilePayPhone } from '../services/paymentValidation';
 import { BOOKING_STEPS } from '../screens/TripDetailsScreen';
 import { colors, radii, spacing, typography } from '../theme';
 import { Car } from '../types';
+
+const PAYMENT_OPTIONS = [
+  { key: 'card', label: 'Card', icon: 'card-outline' },
+  { key: 'mobilepay', label: 'MobilePay', icon: 'phone-portrait-outline' },
+] as const;
 
 export default function PaymentScreen() {
   const insets = useSafeAreaInsets();
@@ -40,6 +46,11 @@ export default function PaymentScreen() {
   const [car, setCar] = useState<Car | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+
+  // FR-5.1: the customer picks card or MobilePay
+  const [method, setMethod] = useState<CheckoutMethod>('card');
+  const [mobilePayPhone, setMobilePayPhone] = useState(user?.phone ?? '');
+  const [formError, setFormError] = useState<string | null>(null);
 
   // Form fields
   const [cardNumber, setCardNumber] = useState('');
@@ -117,6 +128,13 @@ export default function PaymentScreen() {
 
     if (!car) return;
 
+    const error =
+      method === 'card'
+        ? validateCard({ cardNumber, cardHolder, expiry, cvv })
+        : validateMobilePayPhone(mobilePayPhone);
+    setFormError(error);
+    if (error) return;
+
     setSubmitting(true);
     try {
       // 1. Create reservation
@@ -144,8 +162,9 @@ export default function PaymentScreen() {
       }
 
       // 4. Create payment
+      // MobilePay is simulated: there is no real MobilePay integration, the payment is approved right away
       const payment = await paymentService.createPayment(rental.rentalId, {
-        method: 'CREDIT_CARD',
+        method: method === 'mobilepay' ? 'MOBILEPAY' : 'CREDIT_CARD',
       });
 
       // 5. Process payment
@@ -164,6 +183,7 @@ export default function PaymentScreen() {
           returnLocation: returnLocationName,
           totalPaid: `$${totalAmount}`,
           bookingId: `RES-${reservation.reservationId}`,
+          paymentMethod: method === 'mobilepay' ? 'MobilePay' : 'Card',
         },
       });
     } catch (error: any) {
@@ -218,68 +238,126 @@ export default function PaymentScreen() {
         )}
 
         <SectionTitle title="Payment Method" />
-        <TextInput
-          placeholder="Card number"
-          placeholderTextColor={colors.textSecondary}
-          style={styles.input}
-          keyboardType="numeric"
-          value={cardNumber}
-          onChangeText={setCardNumber}
-        />
-        <TextInput
-          placeholder="Cardholder name"
-          placeholderTextColor={colors.textSecondary}
-          style={styles.input}
-          value={cardHolder}
-          onChangeText={setCardHolder}
-        />
-        <View style={styles.row}>
-          <TextInput
-            placeholder="MM / YY"
-            placeholderTextColor={colors.textSecondary}
-            style={[styles.input, styles.half]}
-            value={expiry}
-            onChangeText={setExpiry}
-          />
-          <TextInput
-            placeholder="CVV"
-            placeholderTextColor={colors.textSecondary}
-            style={[styles.input, styles.half]}
-            keyboardType="numeric"
-            secureTextEntry
-            value={cvv}
-            onChangeText={setCvv}
-          />
+        <View style={styles.methodRow} accessibilityRole="radiogroup">
+          {PAYMENT_OPTIONS.map((option) => {
+            const selected = method === option.key;
+            return (
+              <Pressable
+                key={option.key}
+                style={[styles.methodOption, selected && styles.methodOptionSelected]}
+                onPress={() => {
+                  setMethod(option.key);
+                  setFormError(null);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                accessibilityLabel={option.label}
+              >
+                <Ionicons
+                  name={option.icon}
+                  size={20}
+                  color={selected ? colors.primary : colors.textSecondary}
+                />
+                <Text style={[styles.methodLabel, selected && styles.methodLabelSelected]}>
+                  {option.label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
-        <Divider marginVertical={spacing.md} />
+        {method === 'mobilepay' ? (
+          <>
+            <TextInput
+              placeholder="MobilePay phone number"
+              placeholderTextColor={colors.textSecondary}
+              style={styles.input}
+              keyboardType="phone-pad"
+              autoComplete="tel"
+              accessibilityLabel="MobilePay phone number"
+              value={mobilePayPhone}
+              onChangeText={(t) => {
+                setMobilePayPhone(t);
+                setFormError(null);
+              }}
+            />
+            <Text style={styles.methodHint}>
+              You will approve the payment in the MobilePay app.
+            </Text>
+            <Divider marginVertical={spacing.md} />
+          </>
+        ) : (
+          <>
+            <TextInput
+              placeholder="Card number"
+              placeholderTextColor={colors.textSecondary}
+              style={styles.input}
+              keyboardType="numeric"
+              value={cardNumber}
+              onChangeText={setCardNumber}
+            />
+            <TextInput
+              placeholder="Cardholder name"
+              placeholderTextColor={colors.textSecondary}
+              style={styles.input}
+              value={cardHolder}
+              onChangeText={setCardHolder}
+            />
+            <View style={styles.row}>
+              <TextInput
+                placeholder="MM / YY"
+                placeholderTextColor={colors.textSecondary}
+                style={[styles.input, styles.half]}
+                value={expiry}
+                onChangeText={setExpiry}
+              />
+              <TextInput
+                placeholder="CVV"
+                placeholderTextColor={colors.textSecondary}
+                style={[styles.input, styles.half]}
+                keyboardType="numeric"
+                secureTextEntry
+                value={cvv}
+                onChangeText={setCvv}
+              />
+            </View>
 
-        <SectionTitle title="Billing Address" />
-        <TextInput
-          placeholder="Street address"
-          placeholderTextColor={colors.textSecondary}
-          style={styles.input}
-          value={street}
-          onChangeText={setStreet}
-        />
-        <View style={styles.row}>
-          <TextInput
-            placeholder="City"
-            placeholderTextColor={colors.textSecondary}
-            style={[styles.input, styles.half]}
-            value={city}
-            onChangeText={setCity}
-          />
-          <TextInput
-            placeholder="ZIP code"
-            placeholderTextColor={colors.textSecondary}
-            style={[styles.input, styles.half]}
-            value={zipCode}
-            onChangeText={setZipCode}
-          />
-        </View>
+            <Divider marginVertical={spacing.md} />
 
-        <Divider marginVertical={spacing.md} />
+            <SectionTitle title="Billing Address" />
+            <TextInput
+              placeholder="Street address"
+              placeholderTextColor={colors.textSecondary}
+              style={styles.input}
+              value={street}
+              onChangeText={setStreet}
+            />
+            <View style={styles.row}>
+              <TextInput
+                placeholder="City"
+                placeholderTextColor={colors.textSecondary}
+                style={[styles.input, styles.half]}
+                value={city}
+                onChangeText={setCity}
+              />
+              <TextInput
+                placeholder="ZIP code"
+                placeholderTextColor={colors.textSecondary}
+                style={[styles.input, styles.half]}
+                value={zipCode}
+                onChangeText={setZipCode}
+              />
+            </View>
+
+            <Divider marginVertical={spacing.md} />
+          </>
+        )}
+
+        {formError && (
+          <Text style={styles.formError} accessibilityRole="alert">
+            {formError}
+          </Text>
+        )}
 
         <SectionTitle title="Order Summary" />
         <InfoRow
@@ -293,7 +371,11 @@ export default function PaymentScreen() {
 
       <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         <PrimaryButton
-          title={submitting ? 'Processing Payment...' : `Pay $${totalAmount}`}
+          title={
+            submitting
+              ? 'Processing Payment...'
+              : `Pay $${totalAmount}${method === 'mobilepay' ? ' with MobilePay' : ''}`
+          }
           onPress={handlePay}
           disabled={submitting}
         />
@@ -356,6 +438,46 @@ const styles = StyleSheet.create({
   },
   half: {
     flex: 1,
+  },
+  methodRow: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+  methodOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.tabBorder,
+  },
+  methodOptionSelected: {
+    borderColor: colors.primary,
+    borderWidth: 2,
+  },
+  methodLabel: {
+    fontFamily: typography.fontFamily,
+    fontSize: typography.sizes.md,
+    color: colors.textSecondary,
+  },
+  methodLabelSelected: {
+    color: colors.primary,
+    fontWeight: typography.weights.semibold,
+  },
+  methodHint: {
+    fontFamily: typography.fontFamily,
+    fontSize: typography.sizes.sm,
+    color: colors.textSecondary,
+  },
+  formError: {
+    fontFamily: typography.fontFamily,
+    fontSize: typography.sizes.sm,
+    color: colors.danger,
+    marginBottom: spacing.md,
   },
   input: {
     backgroundColor: colors.surface,

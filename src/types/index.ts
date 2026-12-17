@@ -2,7 +2,7 @@ export type VehicleType = 'ECONOMY' | 'SUV' | 'LUXURY' | 'VAN' | 'ELECTRIC';
 export type VehicleStatus = 'AVAILABLE' | 'RESERVED' | 'RENTED' | 'MAINTENANCE';
 export type ReservationStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED';
 export type RentalStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
-export type PaymentMethod = 'CREDIT_CARD' | 'DEBIT_CARD' | 'PAYPAL';
+export type PaymentMethod = 'CREDIT_CARD' | 'DEBIT_CARD' | 'PAYPAL' | 'MOBILEPAY';
 export type PaymentStatus = 'PENDING' | 'PAID' | 'REFUNDED' | 'FAILED';
 
 export interface BackendUser {
