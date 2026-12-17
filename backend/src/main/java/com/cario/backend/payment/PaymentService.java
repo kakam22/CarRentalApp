@@ -4,7 +4,9 @@ import com.cario.backend.payment.enums.PaymentStatus;
 import com.cario.backend.rental.Rental;
 import com.cario.backend.rental.RentalRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -49,6 +51,13 @@ public class PaymentService {
     public Payment createPayment(
             Integer rentalId,
             Payment payment) {
+
+        if (payment.getMethod() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Payment method is required"
+            );
+        }
 
         Rental rental = rentalRepository.findById(rentalId)
                 .orElseThrow(() -> new RuntimeException(
