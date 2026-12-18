@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, View,} from 'react-native';
+import {ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View,} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -37,22 +37,26 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   const [selectedFilter, setSelectedFilter] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [failed, setFailed] = useState(false);
+  // NFR-K1: true when the list on screen is the saved copy (offline)
+  const [fromCache, setFromCache] = useState(false);
 
   // State is only set inside the promise callbacks, once the request has finished,
   // so calling this from useEffect does not trigger a synchronous re-render.
   const loadData = useCallback(
     () =>
       Promise.all([
-        vehicleService.getAllVehicles(),
+        vehicleService.getAllVehiclesWithMeta(),
         locationService.getAllLocations().catch(() => [] as BackendLocation[]),
       ])
-        .then(([fetchedCars, fetchedLocations]) => {
-          setCars(fetchedCars);
+        .then(([carsResult, fetchedLocations]) => {
+          setCars(carsResult.data);
+          setFromCache(carsResult.fromCache);
           setLocations(fetchedLocations);
           setFailed(false);
         })
         .catch((e) => {
           console.error('Failed to fetch data from backend:', e);
+          setFromCache(false);
           setFailed(true);
         })
         .finally(() => {
@@ -175,24 +179,35 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
           <Text style={styles.loadingText}>Loading vehicles from server...</Text>
         </View>
       ) : (
-        <FlatList
-          data={filteredCars}
-          keyExtractor={(item: Car) => item.id}
-          renderItem={({ item }: { item: Car }) => (
-            <CarCard car={item} onPress={handleCarPress} />
+        <>
+          {/* NFR-K1: shown when the list comes from the saved copy */}
+          {fromCache && (
+            <Text style={styles.offlineBanner}>Offline – showing saved data</Text>
           )}
-          ListHeaderComponent={renderListHeader}
-          ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}> {failed ? 'No connection and no saved data yet.' : 'No vehicles available.'}</Text>
-            </View>
-          }
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-          }
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        />
+          <FlatList
+            data={filteredCars}
+            keyExtractor={(item: Car) => item.id}
+            renderItem={({ item }: { item: Car }) => (
+              <CarCard car={item} onPress={handleCarPress} />
+            )}
+            ListHeaderComponent={renderListHeader}
+            ListEmptyComponent={
+              <View style={styles.emptyContainer}>
+                <Text style={styles.emptyText}> {failed ? 'No connection and no saved data yet.' : 'No vehicles available.'}</Text>
+                {failed && (
+                  <Pressable onPress={onRefresh}>
+                    <Text style={styles.retryText}>Try again</Text>
+                  </Pressable>
+                )}
+              </View>
+            }
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+            }
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+          />
+        </>
       )}
     </SafeAreaView>
   );
@@ -268,6 +283,21 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontFamily,
     fontSize: typography.sizes.md,
     color: colors.textSecondary,
+  },
+  offlineBanner: {
+    backgroundColor: colors.heroSurface,
+    color: colors.textPrimary,
+    textAlign: 'center',
+    paddingVertical: spacing.xs,
+    fontFamily: typography.fontFamily,
+    fontSize: typography.sizes.md,
+  },
+  retryText: {
+    marginTop: spacing.sm,
+    fontFamily: typography.fontFamily,
+    fontSize: typography.sizes.md,
+    color: colors.textPrimary,
+    textDecorationLine: 'underline',
   },
 });
 

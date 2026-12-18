@@ -1,6 +1,6 @@
 import { apiClient } from './apiClient';
 import { BackendVehicle, Car, VehicleStatus, VehicleType } from '../types';
-import { fetchWithCache } from './cache';
+import { fetchWithCache, fetchWithCacheMeta } from './cache';
 
 const formatVehicleType = (type: VehicleType): string => {
   switch (type) {
@@ -49,14 +49,20 @@ export const mapVehicleToCar = (vehicle: BackendVehicle): Car => {
   };
 };
 
-const loadAllCars = () =>
-  fetchWithCache<Car[]>('cars', async () => {
-    const list = await apiClient.get<BackendVehicle[]>('/api/vehicles');
-    return list.map(mapVehicleToCar);
-  });
+const fetchAllCars = async (): Promise<Car[]> => {
+  const list = await apiClient.get<BackendVehicle[]>('/api/vehicles');
+  return list.map(mapVehicleToCar);
+};
+
+const loadAllCars = () => fetchWithCache<Car[]>('cars', fetchAllCars);
+
+// Same list, plus fromCache = true when the saved copy was used (offline)
+const loadAllCarsWithMeta = () => fetchWithCacheMeta<Car[]>('cars', fetchAllCars);
 
 export const vehicleService = {
   getAllVehicles: loadAllCars,
+
+  getAllVehiclesWithMeta: loadAllCarsWithMeta,
 
   getVehicleById: async (id: number | string): Promise<Car> => {
     try {
