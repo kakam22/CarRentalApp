@@ -19,6 +19,8 @@ const formatVehicleType = (type: VehicleType): string => {
   }
 };
 
+const capitalize = (value: string) => value.charAt(0) + value.slice(1).toLowerCase();
+
 export const mapVehicleToCar = (vehicle: BackendVehicle): Car => {
   const isElectric = vehicle.type === 'ELECTRIC';
   const isVan = vehicle.type === 'VAN';
@@ -31,8 +33,9 @@ export const mapVehicleToCar = (vehicle: BackendVehicle): Car => {
     type: formatVehicleType(vehicle.type),
     pricePerDay: Number(vehicle.dailyRate),
     seats: isVan ? 8 : 5,
-    transmission: 'Auto',
-    fuel: isElectric ? 'Electric' : 'Gas',
+    // FR-3.2: real values from the backend; the old guess is only a fallback
+    transmission: vehicle.transmission === 'MANUAL' ? 'Manual' : 'Auto',
+    fuel: vehicle.fuel ? capitalize(vehicle.fuel) : isElectric ? 'Electric' : 'Petrol',
     bags: isVan ? 4 : isSuv ? 3 : 2,
     rating: 4.8,
     reviewCount: 94,
