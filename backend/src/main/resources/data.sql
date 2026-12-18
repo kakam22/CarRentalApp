@@ -27,14 +27,14 @@ VALUES
 -- =========================
 
 MERGE INTO vehicle
-(vehicle_id, make, model, license_plate, type, daily_rate, status, location_id)
+(vehicle_id, make, model, license_plate, type, transmission, fuel, daily_rate, status, location_id)
 KEY(vehicle_id)
 VALUES
-(1, 'Toyota', 'Yaris', 'AB12345', 'ECONOMY', 350.00, 'AVAILABLE', 1),
-(2, 'BMW', 'X5', 'CD67890', 'SUV', 950.00, 'RENTED', 1),
-(3, 'Mercedes-Benz', 'C-Class', 'EF11223', 'LUXURY', 850.00, 'AVAILABLE', 2),
-(4, 'Volkswagen', 'Transporter', 'GH44556', 'VAN', 700.00, 'RESERVED', 3),
-(5, 'Tesla', 'Model 3', 'IJ77889', 'ELECTRIC', 650.00, 'MAINTENANCE', 2);
+(1, 'Toyota', 'Yaris', 'AB12345', 'ECONOMY', 'MANUAL', 'DIESEL', 350.00, 'AVAILABLE', 1),
+(2, 'BMW', 'X5', 'CD67890', 'SUV', 'AUTOMATIC', 'DIESEL', 950.00, 'RENTED', 1),
+(3, 'Mercedes-Benz', 'C-Class', 'EF11223', 'LUXURY', 'AUTOMATIC', 'PETROL', 850.00, 'AVAILABLE', 2),
+(4, 'Volkswagen', 'Transporter', 'GH44556', 'VAN', 'MANUAL', 'DIESEL', 700.00, 'RESERVED', 3),
+(5, 'Tesla', 'Model 3', 'IJ77889', 'ELECTRIC', 'AUTOMATIC', 'ELECTRIC', 650.00, 'MAINTENANCE', 2);
 
 
 -- =========================

@@ -42,7 +42,13 @@ describe('mapVehicleToCar', () => {
     expect(car.type).toBe('Van');
     expect(car.seats).toBe(8);
     expect(car.bags).toBe(4);
-    expect(car.fuel).toBe('Gas');
+    expect(car.fuel).toBe('Petrol'); // fallback when the backend sends no fuel
+  });
+
+  it('uses the gearbox and fuel from the backend (FR-3.2)', () => {
+    const car = mapVehicleToCar(vehicle({ type: 'ECONOMY', transmission: 'MANUAL', fuel: 'DIESEL' }));
+    expect(car.transmission).toBe('Manual');
+    expect(car.fuel).toBe('Diesel');
   });
 
   it('gives SUVs all-wheel drive', () => {

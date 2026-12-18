@@ -29,6 +29,8 @@ export interface BackendVehicle {
   type: VehicleType;
   dailyRate: number;
   status: VehicleStatus;
+  transmission?: 'MANUAL' | 'AUTOMATIC';
+  fuel?: 'PETROL' | 'DIESEL' | 'ELECTRIC' | 'HYBRID';
   location?: BackendLocation;
 }
 
