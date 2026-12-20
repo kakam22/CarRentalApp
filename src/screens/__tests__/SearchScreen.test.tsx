@@ -94,6 +94,22 @@ describe('SearchScreen', () => {
     expect(mockGetAllVehicles).not.toHaveBeenCalled();
   });
 
+  it('only lists cars that are available to book (FR-3.1)', async () => {
+    mockGetAllVehicles.mockResolvedValue([
+      { ...makeCar('1', 'Toyota Yaris', 'Economy'), status: 'AVAILABLE' },
+      { ...makeCar('2', 'BMW X5', 'SUV'), status: 'RENTED' },
+      { ...makeCar('3', 'VW Transporter', 'Van'), status: 'RESERVED' },
+      { ...makeCar('4', 'Tesla Model 3', 'Electric'), status: 'MAINTENANCE' },
+    ]);
+    mockGetAllLocations.mockResolvedValue([]);
+    await render(<SearchScreen />);
+
+    expect(await screen.findByText('Toyota Yaris')).toBeTruthy();
+    expect(screen.queryByText('BMW X5')).toBeNull();
+    expect(screen.queryByText('VW Transporter')).toBeNull();
+    expect(screen.queryByText('Tesla Model 3')).toBeNull();
+  });
+
   it('opens car details with the car id when a car is tapped', async () => {
     await render(<SearchScreen cars={cars} />);
 

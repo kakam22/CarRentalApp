@@ -168,6 +168,12 @@ export default function PaymentScreen() {
       });
     } catch (error: any) {
       console.error('Booking failed:', error);
+      if (error?.status === 409) {
+        Alert.alert('Car not available', 'This car has just been booked. Please choose another car.', [
+          { text: 'Find another car', onPress: () => router.replace('/(tabs)/search') },
+        ]);
+        return;
+      }
       Alert.alert(
         'Booking Failed',
         error?.message || 'Could not complete your reservation. Please verify backend connection and try again.'
