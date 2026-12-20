@@ -4,7 +4,9 @@ import com.cario.backend.reservation.enums.ReservationStatus;
 import com.cario.backend.vehicle.Vehicle;
 import com.cario.backend.vehicle.VehicleRepository;
 import com.cario.backend.vehicle.enums.VehicleStatus;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -57,8 +59,10 @@ public class ReservationService {
                 "Vehicle not found"
         ));
 
+        // 409 instead of a 500 crash, so the app can tell the user the car is taken
         if (!vehicle.isAvailable()) {
-            throw new IllegalStateException(
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
                     "Vehicle is not available"
             );
         }

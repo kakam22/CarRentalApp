@@ -87,6 +87,9 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
 
   // Filter cars based on selected category and search query
   const filteredCars = cars.filter((car) => {
+    // FR-3.1: only cars that can be booked now (rented, reserved and in-maintenance cars are hidden)
+    const isAvailable = !car.status || car.status === 'AVAILABLE';
+
     const matchesFilter =
       selectedFilter === 'All' ||
       car.type.toLowerCase() === selectedFilter.toLowerCase();
@@ -96,7 +99,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
       car.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       car.type.toLowerCase().includes(searchQuery.toLowerCase());
 
-    return matchesFilter && matchesSearch;
+    return isAvailable && matchesFilter && matchesSearch;
   });
 
   const locationSubtitle =
