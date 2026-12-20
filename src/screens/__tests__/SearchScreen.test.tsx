@@ -110,6 +110,39 @@ describe('SearchScreen', () => {
     expect(screen.queryByText('Tesla Model 3')).toBeNull();
   });
 
+  it('filters the list by the text typed in the search bar (FR-3.3)', async () => {
+    await render(<SearchScreen cars={cars} />);
+
+    await fireEvent.changeText(screen.getByLabelText('Search vehicles'), 'volvo');
+
+    expect(screen.getByText('Volvo XC90')).toBeTruthy();
+    expect(screen.queryByText('VW Golf')).toBeNull();
+    expect(screen.queryByText('Tesla Model 3')).toBeNull();
+  });
+
+  it('sorts by price: low to high, high to low, then back (FE#16)', async () => {
+    const priced = [
+      { ...makeCar('1', 'Mid Car', 'Economy'), pricePerDay: 500 },
+      { ...makeCar('2', 'Cheap Car', 'Economy'), pricePerDay: 300 },
+      { ...makeCar('3', 'Pricey Car', 'Economy'), pricePerDay: 900 },
+    ];
+    await render(<SearchScreen cars={priced} />);
+    const order = () => screen.getAllByText(/ Car$/).map((t) => t.props.children);
+
+    expect(order()).toEqual(['Mid Car', 'Cheap Car', 'Pricey Car']);
+    await fireEvent.press(screen.getByText('Sort by price'));
+    expect(order()).toEqual(['Cheap Car', 'Mid Car', 'Pricey Car']);
+    await fireEvent.press(screen.getByText('Price: low to high'));
+    expect(order()).toEqual(['Pricey Car', 'Mid Car', 'Cheap Car']);
+    await fireEvent.press(screen.getByText('Price: high to low'));
+    expect(order()).toEqual(['Mid Car', 'Cheap Car', 'Pricey Car']);
+  });
+
+  it('hides the filter button when it has nothing to do', async () => {
+    await render(<SearchScreen cars={cars} />);
+    expect(screen.queryByLabelText('Filters')).toBeNull();
+  });
+
   it('opens car details with the car id when a car is tapped', async () => {
     await render(<SearchScreen cars={cars} />);
 

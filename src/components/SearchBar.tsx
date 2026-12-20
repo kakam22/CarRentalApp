@@ -4,6 +4,7 @@ import {
   StyleProp,
   StyleSheet,
   Text,
+  TextInput,
   View,
   ViewStyle,
 } from 'react-native';
@@ -15,6 +16,9 @@ export interface SearchBarProps {
   subtitle?: string;
   onPress?: () => void;
   onFilterPress?: () => void;
+  /** With onChangeText the title becomes a text field (FR-3.3 search); title is its placeholder */
+  value?: string;
+  onChangeText?: (text: string) => void;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -23,8 +27,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   subtitle = 'Anywhere • Anytime',
   onPress,
   onFilterPress,
+  value,
+  onChangeText,
   style,
 }) => {
+  const filterAction = onFilterPress ?? onPress;
+
   return (
     <Pressable
       onPress={onPress}
@@ -39,21 +47,40 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       </View>
 
       <View style={styles.textContainer}>
-        <Text numberOfLines={1} style={styles.title}>
-          {title}
-        </Text>
+        {onChangeText ? (
+          <TextInput
+            value={value}
+            onChangeText={onChangeText}
+            placeholder={title}
+            placeholderTextColor={colors.textSecondary}
+            accessibilityLabel={title}
+            autoCorrect={false}
+            returnKeyType="search"
+            clearButtonMode="while-editing"
+            style={[styles.title, styles.input]}
+          />
+        ) : (
+          <Text numberOfLines={1} style={styles.title}>
+            {title}
+          </Text>
+        )}
         <Text numberOfLines={1} style={styles.subtitle}>
           {subtitle}
         </Text>
       </View>
 
-      <Pressable
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        onPress={onFilterPress ?? onPress}
-        style={styles.filterButton}
-      >
-        <Ionicons name="options-outline" size={24} color={colors.textPrimary} />
-      </Pressable>
+      {/* Only shown when it does something */}
+      {filterAction ? (
+        <Pressable
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          onPress={filterAction}
+          style={styles.filterButton}
+          accessibilityRole="button"
+          accessibilityLabel="Filters"
+        >
+          <Ionicons name="options-outline" size={24} color={colors.textPrimary} />
+        </Pressable>
+      ) : null}
     </Pressable>
   );
 };
@@ -91,6 +118,9 @@ const styles = StyleSheet.create({
     fontSize: typography.sizes.lg,
     fontWeight: typography.weights.semibold,
     color: colors.textPrimary,
+  },
+  input: {
+    padding: 0,
   },
   subtitle: {
     fontFamily: typography.fontFamily,

@@ -21,6 +21,15 @@ export interface SearchScreenProps {
 
 const FILTER_OPTIONS = ['All', 'Economy', 'SUV', 'Luxury', 'Electric', 'Van'];
 
+// FR-3.3 / FE#16: tapping the price chip cycles through these
+type PriceSort = 'none' | 'asc' | 'desc';
+const NEXT_SORT: Record<PriceSort, PriceSort> = { none: 'asc', asc: 'desc', desc: 'none' };
+const SORT_LABEL: Record<PriceSort, string> = {
+  none: 'Sort by price',
+  asc: 'Price: low to high',
+  desc: 'Price: high to low',
+};
+
 export const SearchScreen: React.FC<SearchScreenProps> = ({
   userName = 'User Name',
   cars: propCars,
@@ -36,6 +45,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   const [refreshing, setRefreshing] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [priceSort, setPriceSort] = useState<PriceSort>('none');
   const [failed, setFailed] = useState(false);
 
   // State is only set inside the promise callbacks, once the request has finished,
@@ -102,6 +112,13 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
     return isAvailable && matchesFilter && matchesSearch;
   });
 
+  const sortedCars =
+    priceSort === 'none'
+      ? filteredCars
+      : [...filteredCars].sort((a, b) =>
+          priceSort === 'asc' ? a.pricePerDay - b.pricePerDay : b.pricePerDay - a.pricePerDay
+        );
+
   const locationSubtitle =
     locations.length > 0
       ? locations.map((loc) => loc.city).filter((v, i, a) => a.indexOf(v) === i).join(' • ')
@@ -131,8 +148,10 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
         <SearchBar
           title="Search vehicles"
           subtitle={locationSubtitle}
-          onPress={onSearchPress ?? (() => {})}
-          onFilterPress={onFilterPress ?? (() => {})}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          onPress={onSearchPress}
+          onFilterPress={onFilterPress}
         />
       </View>
 
@@ -143,6 +162,12 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
         contentContainerStyle={styles.filterChipsScroll}
         style={styles.filterChipsContainer}
       >
+        <FilterChip
+          label={SORT_LABEL[priceSort]}
+          selected={priceSort !== 'none'}
+          onPress={() => setPriceSort(NEXT_SORT[priceSort])}
+          style={styles.chipItem}
+        />
         {FILTER_OPTIONS.map((filter) => {
           const isSelected = selectedFilter === filter;
           return (
@@ -179,12 +204,12 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
         </View>
       ) : (
         <FlatList
-          data={filteredCars}
+          data={sortedCars}
           keyExtractor={(item: Car) => item.id}
           renderItem={({ item }: { item: Car }) => (
             <CarCard car={item} onPress={handleCarPress} />
           )}
-          ListHeaderComponent={renderListHeader}
+          ListHeaderComponent={renderListHeader()}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyText}> {failed ? 'No connection and no saved data yet.' : 'No vehicles available.'}</Text>
