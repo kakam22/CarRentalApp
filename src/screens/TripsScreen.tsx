@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, Text, View,} from 'react-native';
+import {ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View,} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton, SegmentedControl, TripCard } from '../components';
 import { useAuth } from '../context/AuthContext';
@@ -103,10 +103,53 @@ export const TripsScreen: React.FC<TripsScreenProps> = ({
 
   const visibleTrips = trips.filter((trip) => trip.period === period);
 
+  // FR-2.2: cancel every upcoming booking at once
+  const cancellableTrips = trips.filter(
+    (trip) => trip.period === 'upcoming' && trip.reservationId &&
+      (trip.status === 'Confirmed' || trip.status === 'Pending')
+  );
+
+  const cancelAll = async () => {
+    const results = await Promise.allSettled(
+      cancellableTrips.map((trip) => reservationService.cancelReservation(trip.reservationId!))
+    );
+    const failedCount = results.filter((r) => r.status === 'rejected').length;
+    if (failedCount === 0) {
+      Alert.alert('Bookings cancelled', 'All your upcoming bookings have been cancelled.');
+    } else {
+      Alert.alert(
+        'Some bookings were not cancelled',
+        `${failedCount} of ${results.length} could not be cancelled. Check your connection and try again.`
+      );
+    }
+    loadTrips();
+  };
+
+  const handleCancelAll = () => {
+    Alert.alert(
+      'Cancel all bookings?',
+      `This cancels all ${cancellableTrips.length} upcoming bookings. This cannot be undone.`,
+      [
+        { text: 'Keep bookings', style: 'cancel' },
+        { text: 'Cancel all', style: 'destructive', onPress: cancelAll },
+      ]
+    );
+  };
+
   const renderListHeader = () => (
     <View style={styles.listHeader}>
       <Text style={styles.title}>My Trips</Text>
       <SegmentedControl options={PERIOD_OPTIONS} value={period} onChange={setPeriod} />
+      {period === 'upcoming' && cancellableTrips.length > 1 ? (
+        <Pressable
+          onPress={handleCancelAll}
+          style={styles.cancelAll}
+          accessibilityRole="button"
+          accessibilityLabel="Cancel all upcoming bookings"
+        >
+          <Text style={styles.cancelAllText}>Cancel all upcoming bookings</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 
@@ -179,6 +222,16 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     marginBottom: spacing.xl,
     gap: spacing.lg,
+  },
+  cancelAll: {
+    alignSelf: 'flex-end',
+    paddingVertical: spacing.xs,
+  },
+  cancelAllText: {
+    fontFamily: typography.fontFamily,
+    fontSize: typography.sizes.sm,
+    fontWeight: typography.weights.semibold,
+    color: colors.danger,
   },
   title: {
     fontFamily: typography.fontFamily,
