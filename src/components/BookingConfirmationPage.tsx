@@ -1,17 +1,9 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { formatDKK, vatIncluded } from '../services/price';
+import { buildReceiptText, Receipt } from '../services/receipt';
 
-export type BookingSummary = {
-  vehicle: string;
-  pickupDate: string;
-  pickupLocation: string;
-  returnDate: string;
-  returnLocation: string;
-  totalPaid: string;
-  bookingId: string;
-};
-
-type Props = BookingSummary & {
+type Props = Receipt & {
   onViewTrip?: () => void;
   onDone?: () => void;
 };
@@ -25,11 +17,25 @@ export default function BookingConfirmationPage({
   pickupLocation,
   returnDate,
   returnLocation,
-  totalPaid,
   bookingId,
+  receiptNo,
+  paidOn,
+  paymentMethod,
+  dailyRate,
+  rentalDays,
+  amountPaid,
   onViewTrip,
   onDone,
 }: Props) {
+  // FR-4.1: share the receipt as text, so it can be saved, mailed or printed as proof of purchase
+  const handleShare = () => {
+    const message = buildReceiptText({
+      receiptNo, bookingId, paidOn, paymentMethod, vehicle, pickupDate, pickupLocation,
+      returnDate, returnLocation, dailyRate, rentalDays, amountPaid,
+    });
+    Share.share({ title: 'Car rental receipt', message }).catch(() => {});
+  };
+
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -80,10 +86,38 @@ export default function BookingConfirmationPage({
             </View>
           </View>
 
+        </View>
+
+        {/* Receipt card (FR-4.1) */}
+        <View style={styles.card} accessibilityLabel="Receipt">
+          <Text style={styles.cardTitle}>Receipt</Text>
+          <View style={styles.divider} />
+
+          <View style={styles.receiptRow}>
+            <Text style={styles.receiptLabel}>{formatDKK(dailyRate)} × {rentalDays} days</Text>
+            <Text style={styles.receiptValue}>{formatDKK(dailyRate * rentalDays)}</Text>
+          </View>
+          <View style={styles.receiptRow}>
+            <Text style={styles.receiptLabel}>Payment method</Text>
+            <Text style={styles.receiptValue}>{paymentMethod}</Text>
+          </View>
+          <View style={styles.receiptRow}>
+            <Text style={styles.receiptLabel}>Paid on</Text>
+            <Text style={styles.receiptValue}>{paidOn}</Text>
+          </View>
+          <View style={styles.receiptRow}>
+            <Text style={styles.receiptLabel}>Receipt no.</Text>
+            <Text style={styles.receiptValue}>{receiptNo || '-'}</Text>
+          </View>
+
           <View style={styles.divider} />
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Total paid</Text>
-            <Text style={styles.totalValue}>{totalPaid}</Text>
+            <Text style={styles.totalValue}>{formatDKK(amountPaid)}</Text>
+          </View>
+          <View style={styles.receiptRow}>
+            <Text style={styles.receiptLabel}>Incl. 25% VAT</Text>
+            <Text style={styles.receiptValue}>{formatDKK(vatIncluded(amountPaid))}</Text>
           </View>
         </View>
 
@@ -92,6 +126,14 @@ export default function BookingConfirmationPage({
 
       {/* Actions pinned to the bottom */}
       <View style={styles.actions}>
+        <Pressable
+          style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
+          onPress={handleShare}
+          accessibilityRole="button"
+          accessibilityLabel="Share receipt"
+        >
+          <Text style={styles.secondaryText}>Share receipt</Text>
+        </Pressable>
         <Pressable
           style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
           onPress={onViewTrip}
@@ -199,7 +241,7 @@ const styles = StyleSheet.create({
   // Card
   card: {
     alignSelf: 'stretch',
-    marginTop: 32,
+    marginTop: 24,
     padding: 20,
     borderWidth: 1,
     borderColor: LINE,
@@ -243,6 +285,19 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: 14,
+  },
+  receiptRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 10,
+  },
+  receiptLabel: {
+    fontSize: 14,
+    color: MUTED,
+  },
+  receiptValue: {
+    fontSize: 14,
+    color: DARK,
   },
   totalLabel: {
     fontSize: 16,

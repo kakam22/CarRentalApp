@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, radii, spacing, typography } from '../theme';
 import { Car } from '../types';
 import { ImagePlaceholder } from './ImagePlaceholder';
+import { formatDKK } from '../services/price';
 
 export interface CarCardProps {
   car: Car;
@@ -41,7 +42,7 @@ export const CarCard: React.FC<CarCardProps> = ({ car, onPress, style }) => {
             {car.name}
           </Text>
           <Text style={styles.price}>
-            ${car.pricePerDay}/day
+            {formatDKK(car.pricePerDay)}/day
           </Text>
         </View>
 

@@ -26,6 +26,7 @@ import {
 import { vehicleService } from '../services/vehicleService';
 import { locationService } from '../services/locationService';
 import { colors, radii, spacing, typography } from '../theme';
+import { formatDKK, rentalTotal, vatIncluded } from '../services/price';
 import { BackendLocation, BookingDetails, Car } from '../types';
 
 export interface CarDetailsScreenProps {
@@ -121,9 +122,7 @@ export const CarDetailsScreen: React.FC<CarDetailsScreenProps> = ({
 
   // Calculate pricing (default 3 days for trip estimate)
   const days = propBooking?.days ?? 3;
-  const taxesAndFees = 18.5;
-  const subtotal = car.pricePerDay * days;
-  const total = subtotal + taxesAndFees;
+  const total = rentalTotal(car.pricePerDay, days);
 
   const locName = location
     ? `${location.name}, ${location.city}`
@@ -218,25 +217,19 @@ export const CarDetailsScreen: React.FC<CarDetailsScreenProps> = ({
           <SectionTitle title="Price Breakdown" />
           <InfoRow
             label="Daily rate"
-            value={`$${car.pricePerDay.toFixed(2)}`}
+            value={formatDKK(car.pricePerDay)}
           />
-          <InfoRow
-            label={`${days} days subtotal`}
-            value={`$${subtotal.toFixed(2)}`}
-          />
-          <InfoRow
-            label="Taxes & fees"
-            value={`$${taxesAndFees.toFixed(2)}`}
-          />
+          <InfoRow label="Days" value={String(days)} />
 
           <Divider marginVertical={spacing.md} />
 
           <InfoRow
             label="Total"
-            value={`$${total.toFixed(2)}`}
+            value={formatDKK(total)}
             isBold
             style={styles.totalRow}
           />
+          <InfoRow label="Incl. 25% VAT" value={formatDKK(vatIncluded(total))} />
         </View>
 
         {/* Features Section */}
