@@ -78,6 +78,38 @@ describe('PaymentScreen payment options (FR-5.1)', () => {
     expect((router.replace as jest.Mock).mock.calls[0][0].params.paymentMethod).toBe('MobilePay');
   });
 
+  it('sends the amount the backend charged to the receipt (FR-4.1)', async () => {
+    (paymentService.processPayment as jest.Mock).mockResolvedValue({
+      paymentId: 300,
+      amount: 2850,
+      paymentDate: '2026-12-21',
+      method: 'MOBILEPAY',
+      status: 'PAID',
+    });
+    await renderCheckout();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'MobilePay' }));
+    await fireEvent.press(screen.getByText(/with MobilePay$/));
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    expect((router.replace as jest.Mock).mock.calls[0][0].params).toMatchObject({
+      amountPaid: '2850',
+      receiptNo: 'R-300',
+      paidOn: '2026-12-21',
+      paymentMethod: 'MobilePay',
+      dailyRate: '950',
+      rentalDays: '3',
+    });
+  });
+
+  it('shows the total in DKK without extra fees', async () => {
+    await renderCheckout();
+
+    // Tesla at 950/day x 3 days
+    expect(screen.getByText('Pay 2.850,00 kr.')).toBeTruthy();
+    expect(screen.queryByText(/Taxes/)).toBeNull();
+  });
+
   it('does not book anything when the MobilePay number is missing', async () => {
     (useAuth as jest.Mock).mockReturnValue({
       user: { id: '2', userId: 2, name: 'Jane Smith', email: 'jane@example.com', isGuest: false },

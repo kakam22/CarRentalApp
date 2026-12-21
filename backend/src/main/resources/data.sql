@@ -2,12 +2,13 @@
 -- CUSTOMERS
 -- =========================
 
+-- Passwords are BCrypt hashes (NFR-S1). The test users' password is: password123
 MERGE INTO customer (user_id, first_name, last_name, email, phone, password)
 KEY(user_id)
 VALUES
-(1, 'John', 'Doe', 'john@example.com', '+45 12 34 56 78', 'password123'),
-(2, 'Jane', 'Smith', 'jane@example.com', NULL, 'password123'),
-(3, 'Michael', 'Johnson', 'michael@example.com', NULL, 'password123');
+(1, 'John', 'Doe', 'john@example.com', '+45 12 34 56 78', '$2a$10$aO2mQGsJlFUM0nL/QoeY4eAT/RY3.poJebcLnnVilHieMM.UxnpD2'),
+(2, 'Jane', 'Smith', 'jane@example.com', NULL, '$2a$10$aO2mQGsJlFUM0nL/QoeY4eAT/RY3.poJebcLnnVilHieMM.UxnpD2'),
+(3, 'Michael', 'Johnson', 'michael@example.com', NULL, '$2a$10$aO2mQGsJlFUM0nL/QoeY4eAT/RY3.poJebcLnnVilHieMM.UxnpD2');
 
 
 -- =========================

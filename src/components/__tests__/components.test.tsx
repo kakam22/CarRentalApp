@@ -24,7 +24,7 @@ describe('CarCard', () => {
     await render(<CarCard car={car} />);
 
     expect(screen.getByText('Tesla Model 3')).toBeTruthy();
-    expect(screen.getByText('$89/day')).toBeTruthy();
+    expect(screen.getByText('89,00 kr./day')).toBeTruthy();
     expect(screen.getByText('5')).toBeTruthy();
     expect(screen.getByText('Auto')).toBeTruthy();
     expect(screen.getByText('4.8')).toBeTruthy();

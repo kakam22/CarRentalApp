@@ -18,6 +18,7 @@ import { vehicleService } from '../services/vehicleService';
 import { reservationService } from '../services/reservationService';
 import { rentalService } from '../services/rentalService';
 import { paymentService } from '../services/paymentService';
+import { formatDKK, rentalTotal, vatIncluded } from '../services/price';
 import { CheckoutMethod, validateCard, validateMobilePayPhone } from '../services/paymentValidation';
 import { BOOKING_STEPS } from '../screens/TripDetailsScreen';
 import { colors, radii, spacing, typography } from '../theme';
@@ -40,7 +41,6 @@ export default function PaymentScreen() {
     pickupDate?: string;
     returnDate?: string;
     rentalDays?: string;
-    total?: string;
   }>();
 
   const [car, setCar] = useState<Car | null>(null);
@@ -95,10 +95,8 @@ export default function PaymentScreen() {
     };
   }, [carId]);
 
-  const taxesAndFees = 18.5;
   const dailyRate = car ? car.pricePerDay : 0;
-  const subtotal = dailyRate * rentalDays;
-  const totalAmount = params.total ?? (subtotal + taxesAndFees).toFixed(2);
+  const totalAmount = rentalTotal(dailyRate, rentalDays);
 
   const handleBack = () => {
     if (router.canGoBack()) router.back();
@@ -167,10 +165,10 @@ export default function PaymentScreen() {
         method: method === 'mobilepay' ? 'MOBILEPAY' : 'CREDIT_CARD',
       });
 
-      // 5. Process payment
-      if (payment.paymentId) {
-        await paymentService.processPayment(payment.paymentId);
-      }
+      // 5. Process payment; the processed payment is what the receipt shows (FR-4.1)
+      const paid = payment.paymentId
+        ? await paymentService.processPayment(payment.paymentId)
+        : payment;
 
       // 6. Navigate to confirmation with live data
       router.replace({
@@ -181,9 +179,14 @@ export default function PaymentScreen() {
           pickupLocation: pickupLocationName,
           returnDate: `${returnDate}, 10:00 AM`,
           returnLocation: returnLocationName,
-          totalPaid: `$${totalAmount}`,
           bookingId: `RES-${reservation.reservationId}`,
           paymentMethod: method === 'mobilepay' ? 'MobilePay' : 'Card',
+          // Receipt: the amount the backend actually charged, not the app's own estimate
+          amountPaid: String(paid.amount ?? payment.amount ?? totalAmount),
+          dailyRate: String(dailyRate),
+          rentalDays: String(rentalDays),
+          paidOn: paid.paymentDate ?? defaultDates.today,
+          receiptNo: paid.paymentId ? `R-${paid.paymentId}` : '',
         },
       });
     } catch (error: any) {
@@ -368,11 +371,11 @@ export default function PaymentScreen() {
         <SectionTitle title="Order Summary" />
         <InfoRow
           label={`${car.name} × ${rentalDays} days`}
-          value={`$${subtotal.toFixed(2)}`}
+          value={formatDKK(totalAmount)}
         />
-        <InfoRow label="Taxes & fees" value={`$${taxesAndFees.toFixed(2)}`} />
         <Divider marginVertical={spacing.sm} />
-        <InfoRow label="Total" value={`$${totalAmount}`} isBold />
+        <InfoRow label="Total" value={formatDKK(totalAmount)} isBold />
+        <InfoRow label="Incl. 25% VAT" value={formatDKK(vatIncluded(totalAmount))} />
       </ScrollView>
 
       <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
@@ -380,7 +383,7 @@ export default function PaymentScreen() {
           title={
             submitting
               ? 'Processing Payment...'
-              : `Pay $${totalAmount}${method === 'mobilepay' ? ' with MobilePay' : ''}`
+              : `Pay ${formatDKK(totalAmount)}${method === 'mobilepay' ? ' with MobilePay' : ''}`
           }
           onPress={handlePay}
           disabled={submitting}

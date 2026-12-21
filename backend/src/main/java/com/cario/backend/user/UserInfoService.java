@@ -2,6 +2,7 @@
 package com.cario.backend.user;
 
 import com.cario.backend.reservation.ReservationRepository;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -15,6 +16,8 @@ public class UserInfoService {
 
     private final UserInfoRepository repository;
     private final ReservationRepository reservationRepository;
+    // NFR-S1: passwords are only stored as BCrypt hashes, never as plain text
+    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     public UserInfoService(
             UserInfoRepository repository,
@@ -34,10 +37,11 @@ public class UserInfoService {
             );
         }
 
+        userInfo.setPassword(passwordEncoder.encode(userInfo.getPassword()));
         return repository.save(userInfo);
     }
 
-    // Login user (plain-text password comparison)
+    // Login user: compare the typed password with the stored hash
     public UserInfo login(UserLoginRequest request) {
 
         UserInfo user = repository.findByEmail(request.getEmail())
@@ -46,7 +50,7 @@ public class UserInfoService {
                         "Invalid email or password"
                 ));
 
-        if (!user.getPassword().equals(request.getPassword())) {
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED,
                     "Invalid email or password"

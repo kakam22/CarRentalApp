@@ -56,7 +56,11 @@ class PaymentMethodTests {
         mockMvc.perform(patch("/api/payments/" + paymentId + "/process"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.method").value("MOBILEPAY"))
-                .andExpect(jsonPath("$.status").value("PAID"));
+                .andExpect(jsonPath("$.status").value("PAID"))
+                // What the receipt shows (FR-4.1): daily rate x days, no extra fees.
+                // Seed reservation 3: VW Transporter at 700.00/day, 15-18 Nov = 3 days
+                .andExpect(jsonPath("$.amount").value(2100.0))
+                .andExpect(jsonPath("$.paymentDate").exists());
     }
 
     @Test

@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 import { Divider, Header, InfoRow, PrimaryButton, SectionTitle, StepIndicator } from '../components';
 import { vehicleService } from '../services/vehicleService';
 import { locationService } from '../services/locationService';
+import { formatDKK, rentalTotal } from '../services/price';
 import { colors, radii, spacing, typography } from '../theme';
 import { BackendLocation, BookingDetails, Car } from '../types';
 
@@ -89,10 +90,8 @@ export const TripDetailsScreen: React.FC<TripDetailsScreenProps> = ({
     }
   };
 
-  const taxesAndFees = 18.5;
   const dailyRate = car ? car.pricePerDay : 0;
-  const subtotal = dailyRate * rentalDays;
-  const total = subtotal + taxesAndFees;
+  const total = rentalTotal(dailyRate, rentalDays);
 
   const handleContinue = () => {
     if (!car || !selectedPickupLoc || !selectedReturnLoc) return;
@@ -108,7 +107,6 @@ export const TripDetailsScreen: React.FC<TripDetailsScreenProps> = ({
         pickupDate: pickupDateStr,
         returnDate: returnDateStr,
         rentalDays: String(rentalDays),
-        total: total.toFixed(2),
       },
     });
   };
@@ -224,7 +222,7 @@ export const TripDetailsScreen: React.FC<TripDetailsScreenProps> = ({
       <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         <InfoRow
           label={`Total (${rentalDays} days)`}
-          value={`$${total.toFixed(2)}`}
+          value={formatDKK(total)}
           style={styles.totalRow}
           valueStyle={styles.totalValue}
         />

@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,7 +60,7 @@ class UserProfileTests {
 
         UserInfo saved = userRepository.findById(1).orElseThrow();
         assertThat(saved.getFirstName()).isEqualTo("Johnny");
-        assertThat(saved.getPassword()).isEqualTo("password123");
+        assertThat(new BCryptPasswordEncoder().matches("password123", saved.getPassword())).isTrue();
     }
 
     @Test
