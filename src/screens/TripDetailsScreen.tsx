@@ -10,10 +10,19 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Divider, Header, InfoRow, PrimaryButton, SectionTitle, StepIndicator } from '../components';
+import { Divider, Header, InfoRow, PrimaryButton, SectionTitle, StepIndicator, Stepper } from '../components';
 import { vehicleService } from '../services/vehicleService';
 import { locationService } from '../services/locationService';
 import { formatDKK, rentalTotal } from '../services/price';
+import {
+  addDays,
+  clamp,
+  formatDisplayDate,
+  MAX_DAYS_AHEAD,
+  MAX_RENTAL_DAYS,
+  MIN_RENTAL_DAYS,
+  toISODate,
+} from '../services/bookingDates';
 import { colors, radii, spacing, typography } from '../theme';
 import { BackendLocation, BookingDetails, Car } from '../types';
 
@@ -38,14 +47,14 @@ export const TripDetailsScreen: React.FC<TripDetailsScreenProps> = ({
   const [selectedReturnLoc, setSelectedReturnLoc] = useState<BackendLocation | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Default dates: Today and 3 days from today in YYYY-MM-DD format
-  const today = new Date();
-  const returnDateObj = new Date();
-  returnDateObj.setDate(today.getDate() + 3);
+  // FR-1.1: the customer chooses the pickup date and the number of days.
+  // Today is worked out once, so it stays stable across re-renders.
+  const [today] = useState(() => toISODate(new Date()));
+  const [daysAhead, setDaysAhead] = useState(0);
+  const [rentalDays, setRentalDays] = useState(3);
 
-  const pickupDateStr = today.toISOString().split('T')[0];
-  const returnDateStr = returnDateObj.toISOString().split('T')[0];
-  const rentalDays = 3;
+  const pickupDateStr = addDays(today, daysAhead);
+  const returnDateStr = addDays(pickupDateStr, rentalDays);
 
   useEffect(() => {
     let isMounted = true;
@@ -188,13 +197,34 @@ export const TripDetailsScreen: React.FC<TripDetailsScreenProps> = ({
         <Divider marginVertical={spacing.md} />
 
         <SectionTitle title="Rental Dates" containerStyle={styles.sectionTitle} />
+        <Stepper
+          label="Pickup date"
+          value={daysAhead === 0 ? `Today, ${formatDisplayDate(pickupDateStr)}` : formatDisplayDate(pickupDateStr)}
+          onDecrease={() => setDaysAhead((d) => clamp(d - 1, 0, MAX_DAYS_AHEAD))}
+          onIncrease={() => setDaysAhead((d) => clamp(d + 1, 0, MAX_DAYS_AHEAD))}
+          canDecrease={daysAhead > 0}
+          canIncrease={daysAhead < MAX_DAYS_AHEAD}
+          decreaseLabel="Earlier pickup date"
+          increaseLabel="Later pickup date"
+        />
+        <Stepper
+          label="Rental length"
+          value={`${rentalDays} ${rentalDays === 1 ? 'day' : 'days'}`}
+          onDecrease={() => setRentalDays((d) => clamp(d - 1, MIN_RENTAL_DAYS, MAX_RENTAL_DAYS))}
+          onIncrease={() => setRentalDays((d) => clamp(d + 1, MIN_RENTAL_DAYS, MAX_RENTAL_DAYS))}
+          canDecrease={rentalDays > MIN_RENTAL_DAYS}
+          canIncrease={rentalDays < MAX_RENTAL_DAYS}
+          decreaseLabel="Fewer days"
+          increaseLabel="More days"
+        />
+
         <View style={styles.tripBlock}>
           <Text style={styles.label}>Pickup</Text>
           <Text style={styles.location}>
             {selectedPickupLoc?.name ?? 'Pickup Location'}
           </Text>
           <Text style={styles.dateTime}>
-            {pickupDateStr} · 10:00 AM
+            {formatDisplayDate(pickupDateStr)} · 10:00 AM
           </Text>
         </View>
 
@@ -204,7 +234,7 @@ export const TripDetailsScreen: React.FC<TripDetailsScreenProps> = ({
             {selectedReturnLoc?.name ?? 'Return Location'}
           </Text>
           <Text style={styles.dateTime}>
-            {returnDateStr} · 10:00 AM
+            {formatDisplayDate(returnDateStr)} · 10:00 AM
           </Text>
         </View>
 
@@ -221,7 +251,7 @@ export const TripDetailsScreen: React.FC<TripDetailsScreenProps> = ({
 
       <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         <InfoRow
-          label={`Total (${rentalDays} days)`}
+          label={`Total (${rentalDays} ${rentalDays === 1 ? 'day' : 'days'})`}
           value={formatDKK(total)}
           style={styles.totalRow}
           valueStyle={styles.totalValue}

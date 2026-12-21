@@ -19,6 +19,7 @@ import { reservationService } from '../services/reservationService';
 import { rentalService } from '../services/rentalService';
 import { paymentService } from '../services/paymentService';
 import { formatDKK, rentalTotal, vatIncluded } from '../services/price';
+import { addDays, toISODate } from '../services/bookingDates';
 import { CheckoutMethod, validateCard, validateMobilePayPhone } from '../services/paymentValidation';
 import { BOOKING_STEPS } from '../screens/TripDetailsScreen';
 import { colors, radii, spacing, typography } from '../theme';
@@ -69,9 +70,8 @@ export default function PaymentScreen() {
 
   // Default dates in YYYY-MM-DD, worked out once on mount so they stay stable across re-renders
   const [defaultDates] = useState(() => {
-    const now = Date.now();
-    const toDay = (ms: number) => new Date(ms).toISOString().split('T')[0];
-    return { today: toDay(now), threeDaysLater: toDay(now + 3 * 24 * 60 * 60 * 1000) };
+    const today = toISODate(new Date());
+    return { today, threeDaysLater: addDays(today, 3) };
   });
   const pickupDate = params.pickupDate ?? defaultDates.today;
   const returnDate = params.returnDate ?? defaultDates.threeDaysLater;

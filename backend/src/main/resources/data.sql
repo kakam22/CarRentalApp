@@ -35,7 +35,20 @@ VALUES
 (2, 'BMW', 'X5', 'CD67890', 'SUV', 'AUTOMATIC', 'DIESEL', 950.00, 'RENTED', 1),
 (3, 'Mercedes-Benz', 'C-Class', 'EF11223', 'LUXURY', 'AUTOMATIC', 'PETROL', 850.00, 'AVAILABLE', 2),
 (4, 'Volkswagen', 'Transporter', 'GH44556', 'VAN', 'MANUAL', 'DIESEL', 700.00, 'RESERVED', 3),
-(5, 'Tesla', 'Model 3', 'IJ77889', 'ELECTRIC', 'AUTOMATIC', 'ELECTRIC', 650.00, 'MAINTENANCE', 2);
+(5, 'Tesla', 'Model 3', 'IJ77889', 'ELECTRIC', 'AUTOMATIC', 'ELECTRIC', 650.00, 'MAINTENANCE', 2),
+-- More sample cars so the list is not empty (all available)
+(6, 'Volkswagen', 'Golf', 'KL10203', 'ECONOMY', 'MANUAL', 'PETROL', 395.00, 'AVAILABLE', 1),
+(7, 'Peugeot', '208', 'MN20304', 'ECONOMY', 'MANUAL', 'PETROL', 325.00, 'AVAILABLE', 2),
+(8, 'Skoda', 'Octavia Combi', 'OP30405', 'ECONOMY', 'MANUAL', 'DIESEL', 450.00, 'AVAILABLE', 3),
+(9, 'Toyota', 'Corolla Hybrid', 'QR40506', 'ECONOMY', 'AUTOMATIC', 'HYBRID', 475.00, 'AVAILABLE', 1),
+(10, 'Volvo', 'XC60', 'ST50607', 'SUV', 'AUTOMATIC', 'HYBRID', 895.00, 'AVAILABLE', 2),
+(11, 'Kia', 'Sportage', 'UV60708', 'SUV', 'MANUAL', 'DIESEL', 650.00, 'AVAILABLE', 3),
+(12, 'Audi', 'A6', 'WX70809', 'LUXURY', 'AUTOMATIC', 'DIESEL', 1150.00, 'AVAILABLE', 1),
+(13, 'BMW', '5 Series', 'YZ80910', 'LUXURY', 'AUTOMATIC', 'PETROL', 1250.00, 'AVAILABLE', 2),
+(14, 'Tesla', 'Model Y', 'AC91011', 'ELECTRIC', 'AUTOMATIC', 'ELECTRIC', 800.00, 'AVAILABLE', 1),
+(15, 'Volkswagen', 'ID.4', 'BD12131', 'ELECTRIC', 'AUTOMATIC', 'ELECTRIC', 700.00, 'AVAILABLE', 3),
+(16, 'Ford', 'Transit Custom', 'CE13141', 'VAN', 'MANUAL', 'DIESEL', 750.00, 'AVAILABLE', 2),
+(17, 'Mercedes-Benz', 'Vito', 'DF14151', 'VAN', 'AUTOMATIC', 'DIESEL', 850.00, 'AVAILABLE', 1);
 
 
 -- =========================

@@ -35,6 +35,16 @@ class VehicleAvailabilityTests {
     }
 
     @Test
+    void sampleData_hasEnoughCarsToBrowse() throws Exception {
+        mockMvc.perform(get("/api/vehicles"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(17));
+        mockMvc.perform(get("/api/vehicles/status/AVAILABLE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(14));
+    }
+
+    @Test
     void vehicle_includesGearboxAndFuel() throws Exception {
         mockMvc.perform(get("/api/vehicles/1"))
                 .andExpect(status().isOk())
