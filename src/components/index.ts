@@ -13,3 +13,4 @@ export * from './StatusBadge';
 export * from './SegmentedControl';
 export * from './TripCard';
 export * from './StepIndicator';
+export * from './Stepper';
