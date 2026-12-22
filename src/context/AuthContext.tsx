@@ -72,7 +72,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     deleteAccount: async () => {
       if (!user?.userId) throw new authService.AuthError('Log in to delete your account.');
       await authService.deleteAccount(user.userId);
-      // Remove this user's saved trips from the device as well
       await AsyncStorage.removeItem(`trips:${user.userId}`).catch(() => {});
       setUser(null);
     },

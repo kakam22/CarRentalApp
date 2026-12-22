@@ -32,7 +32,6 @@ public class UserInfo {
     @Column(unique = true, nullable = false)
     private String email;
 
-    // Optional (FR-6.2): 8-20 digits, may start with + and contain spaces
     @Pattern(regexp = "^(\\+?[0-9 ]{8,20})?$")
     private String phone;
 

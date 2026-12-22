@@ -17,10 +17,8 @@ import { AuthError } from '../services/authService';
 import { colors, radii, spacing, typography } from '../theme';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// Same rule as the backend: optional, 8-20 digits, may start with + and contain spaces
 const PHONE_PATTERN = /^\+?[0-9 ]{8,20}$/;
 
-// FR-6.2 (edit profile) and FR-6.3 (delete profile)
 export default function EditProfileScreen() {
   const { user, updateProfile, deleteAccount } = useAuth();
   const [firstName, setFirstName] = useState(user?.firstName ?? '');
@@ -71,7 +69,6 @@ export default function EditProfileScreen() {
     }
   };
 
-  // Warn before a destructive action that cannot be undone
   const handleDelete = () => {
     if (busy) return;
     Alert.alert(

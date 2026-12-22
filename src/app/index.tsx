@@ -7,7 +7,6 @@ import { AuthError } from '../services/authService';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Login / front page (wireframe page 1).
 // Credentials are authenticated against the backend /auth/login endpoint.
 export default function LoginScreen() {
   const { user, logIn, continueAsGuest } = useAuth();
@@ -46,7 +45,6 @@ export default function LoginScreen() {
     router.replace('/(tabs)/search');
   };
 
-  // Clear the error as soon as the user starts correcting their input.
   const onChangeEmail = (text: string) => {
     setEmail(text);
     setError(null);
@@ -112,10 +110,6 @@ export default function LoginScreen() {
               <Text style={styles.mutedText}>{showPassword ? 'Hide' : 'Show'}</Text>
             </Pressable>
           </View>
-
-          <Pressable style={styles.forgot} onPress={() => router.push('/forgot-password')}>
-            <Text style={styles.mutedText}>Forgot password?</Text>
-          </Pressable>
 
           {error && <Text style={styles.error}>{error}</Text>}
 
@@ -232,6 +226,7 @@ const styles = StyleSheet.create({
   },
   passwordInput: {
     paddingRight: 60,
+    marginBottom: 24,
   },
   showPassword: {
     position: 'absolute',
@@ -239,11 +234,6 @@ const styles = StyleSheet.create({
     top: 0,
     height: 44,
     justifyContent: 'center',
-  },
-  forgot: {
-    alignSelf: 'flex-end',
-    marginTop: -4,
-    marginBottom: 20,
   },
   mutedText: {
     fontSize: 12,

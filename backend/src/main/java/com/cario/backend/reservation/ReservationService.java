@@ -59,7 +59,6 @@ public class ReservationService {
                 "Vehicle not found"
         ));
 
-        // 409 instead of a 500 crash, so the app can tell the user the car is taken
         if (!vehicle.isAvailable()) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,

@@ -1,4 +1,3 @@
-// The screen is a route in src/app; its test lives here because every file under src/app becomes a route.
 import React from 'react';
 import { Alert } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';

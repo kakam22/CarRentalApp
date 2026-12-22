@@ -112,6 +112,7 @@ export interface Trip {
   id: string;
   reservationId?: number;
   rentalId?: number;
+  vehicleId?: number;
   carName: string;
   dateRange: string;
   location: string;

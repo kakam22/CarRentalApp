@@ -18,7 +18,6 @@ const SETTINGS = [
     { key: "payment", label: "Payment methods" },
     { key: "personal", label: "Personal info" },
     { key: "notifications", label: "Notifications" },
-    { key: "help", label: "Help & support" },
 ] as const;
 
 export type SettingKey = (typeof SETTINGS)[number]["key"];

@@ -27,6 +27,7 @@ export const mapReservationToTrip = (reservation: BackendReservation): Trip => {
   return {
     id: String(reservation.reservationId ?? Math.random()),
     reservationId: reservation.reservationId,
+    vehicleId: reservation.vehicle?.vehicleId,
     carName: reservation.vehicle ? `${reservation.vehicle.make} ${reservation.vehicle.model}` : 'Vehicle',
     dateRange: `${pickup} – ${returnDate}`,
     location: reservation.pickupLocation?.name ?? 'Pickup Location',

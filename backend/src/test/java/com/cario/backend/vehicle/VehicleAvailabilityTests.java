@@ -13,11 +13,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * FR-3.1 (available cars) and FR-3.2 (car details) against the seed data in data.sql:
- * vehicle 1 Toyota Yaris is available, manual and diesel; vehicle 2 BMW X5 is rented.
- * Each test is rolled back, so the seed data stays intact.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional

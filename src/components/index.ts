@@ -1,4 +1,5 @@
 export * from './ImagePlaceholder';
+export * from './CarImage';
 export * from './Header';
 export * from './SearchBar';
 export * from './FilterChip';
@@ -14,3 +15,4 @@ export * from './SegmentedControl';
 export * from './TripCard';
 export * from './StepIndicator';
 export * from './Stepper';
+export * from './SyncStatusList';

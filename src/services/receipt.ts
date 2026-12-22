@@ -1,5 +1,3 @@
-// FR-4.1: the receipt shown after a booking is confirmed, and the plain-text
-// version the customer can share or save as proof of purchase.
 import { formatDKK, vatIncluded } from './price';
 
 export interface Receipt {

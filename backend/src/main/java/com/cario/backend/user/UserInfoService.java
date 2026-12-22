@@ -16,7 +16,6 @@ public class UserInfoService {
 
     private final UserInfoRepository repository;
     private final ReservationRepository reservationRepository;
-    // NFR-S1: passwords are only stored as BCrypt hashes, never as plain text
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     public UserInfoService(
@@ -41,7 +40,6 @@ public class UserInfoService {
         return repository.save(userInfo);
     }
 
-    // Login user: compare the typed password with the stored hash
     public UserInfo login(UserLoginRequest request) {
 
         UserInfo user = repository.findByEmail(request.getEmail())
@@ -109,9 +107,6 @@ public class UserInfoService {
         return repository.save(existingUser);
     }
 
-    // Delete user (FR-6.3). Reservations point to the customer, so they are
-    // unlinked first: the booking records stay for the rental company, but no
-    // longer refer to the deleted person.
     @Transactional
     public void deleteUser(Integer userId) {
         UserInfo user = getUserById(userId);

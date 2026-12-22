@@ -36,7 +36,6 @@ public class Vehicle {
     @Column(nullable = false)
     private VehicleType type;
 
-    // FR-3.2: shown on the car details so customers can pick e.g. a manual diesel
     @Enumerated(EnumType.STRING)
     private Transmission transmission;
 

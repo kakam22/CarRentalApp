@@ -10,7 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radii, spacing, typography } from '../theme';
 import { Car } from '../types';
-import { ImagePlaceholder } from './ImagePlaceholder';
+import { CarImage } from './CarImage';
 import { formatDKK } from '../services/price';
 
 export interface CarCardProps {
@@ -29,11 +29,12 @@ export const CarCard: React.FC<CarCardProps> = ({ car, onPress, style }) => {
         style,
       ]}
     >
-      <ImagePlaceholder
-        width={spacing.cardImageSize}
+      <CarImage
+        vehicleId={car.vehicleId}
+        name={car.name}
+        width={spacing.cardImageWidth}
         height={spacing.cardImageSize}
         borderRadius={radii.lg}
-        backgroundColor={colors.surface}
       />
 
       <View style={styles.content}>

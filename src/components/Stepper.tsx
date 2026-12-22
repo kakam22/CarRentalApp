@@ -10,12 +10,10 @@ export interface StepperProps {
   onIncrease: () => void;
   canDecrease: boolean;
   canIncrease: boolean;
-  /** Screen reader names for the buttons, e.g. "Earlier pickup date" */
   decreaseLabel: string;
   increaseLabel: string;
 }
 
-// A value with − and + buttons (used for the booking dates, FR-1.1)
 export const Stepper: React.FC<StepperProps> = ({
   label,
   value,

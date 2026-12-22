@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { colors, radii, spacing, typography } from '../theme';
 import { Trip } from '../types';
-import { ImagePlaceholder } from './ImagePlaceholder';
+import { CarImage } from './CarImage';
 import { StatusBadge } from './StatusBadge';
 
 export interface TripCardProps {
@@ -18,11 +18,12 @@ export const TripCard: React.FC<TripCardProps> = ({ trip, onPress, style }) => {
       onPress={() => onPress?.(trip.id)}
       style={({ pressed }) => [styles.card, pressed && styles.pressed, style]}
     >
-      <ImagePlaceholder
-        width={spacing.tripImageSize}
+      <CarImage
+        vehicleId={trip.vehicleId}
+        name={trip.carName}
+        width={spacing.tripImageWidth}
         height={spacing.tripImageSize}
         borderRadius={radii.lg}
-        backgroundColor={colors.surface}
       />
 
       <View style={styles.content}>

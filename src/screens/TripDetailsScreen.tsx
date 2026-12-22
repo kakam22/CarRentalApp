@@ -47,8 +47,6 @@ export const TripDetailsScreen: React.FC<TripDetailsScreenProps> = ({
   const [selectedReturnLoc, setSelectedReturnLoc] = useState<BackendLocation | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // FR-1.1: the customer chooses the pickup date and the number of days.
-  // Today is worked out once, so it stays stable across re-renders.
   const [today] = useState(() => toISODate(new Date()));
   const [daysAhead, setDaysAhead] = useState(0);
   const [rentalDays, setRentalDays] = useState(3);

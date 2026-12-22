@@ -42,7 +42,7 @@ describe('mapVehicleToCar', () => {
     expect(car.type).toBe('Van');
     expect(car.seats).toBe(8);
     expect(car.bags).toBe(4);
-    expect(car.fuel).toBe('Petrol'); // fallback when the backend sends no fuel
+    expect(car.fuel).toBe('Petrol');
   });
 
   it('uses the gearbox and fuel from the backend (FR-3.2)', () => {

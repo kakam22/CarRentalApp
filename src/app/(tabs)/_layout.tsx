@@ -2,7 +2,6 @@ import { Tabs } from 'expo-router';
 import { ColorValue, View } from 'react-native';
 import { colors, radii, spacing, typography } from '../../theme';
 
-// Bottom tab bar from the wireframe (Search / Trips / Profile).
 // Active: dark filled square (#333). Inactive: light gray filled square (#CCCCCC).
 function TabIcon({ color }: { color: ColorValue }) {
   return (

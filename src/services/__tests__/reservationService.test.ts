@@ -26,6 +26,7 @@ describe('mapReservationToTrip', () => {
     expect(mapReservationToTrip(reservation())).toEqual({
       id: '10',
       reservationId: 10,
+      vehicleId: 1,
       carName: 'Tesla Model 3',
       dateRange: '2026-12-20 – 2026-12-23',
       location: 'Odense Airport',

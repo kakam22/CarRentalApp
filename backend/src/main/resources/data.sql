@@ -2,7 +2,6 @@
 -- CUSTOMERS
 -- =========================
 
--- Passwords are BCrypt hashes (NFR-S1). The test users' password is: password123
 MERGE INTO customer (user_id, first_name, last_name, email, phone, password)
 KEY(user_id)
 VALUES
@@ -36,7 +35,6 @@ VALUES
 (3, 'Mercedes-Benz', 'C-Class', 'EF11223', 'LUXURY', 'AUTOMATIC', 'PETROL', 850.00, 'AVAILABLE', 2),
 (4, 'Volkswagen', 'Transporter', 'GH44556', 'VAN', 'MANUAL', 'DIESEL', 700.00, 'RESERVED', 3),
 (5, 'Tesla', 'Model 3', 'IJ77889', 'ELECTRIC', 'AUTOMATIC', 'ELECTRIC', 650.00, 'MAINTENANCE', 2),
--- More sample cars so the list is not empty (all available)
 (6, 'Volkswagen', 'Golf', 'KL10203', 'ECONOMY', 'MANUAL', 'PETROL', 395.00, 'AVAILABLE', 1),
 (7, 'Peugeot', '208', 'MN20304', 'ECONOMY', 'MANUAL', 'PETROL', 325.00, 'AVAILABLE', 2),
 (8, 'Skoda', 'Octavia Combi', 'OP30405', 'ECONOMY', 'MANUAL', 'DIESEL', 450.00, 'AVAILABLE', 3),

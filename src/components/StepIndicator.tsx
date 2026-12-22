@@ -4,16 +4,13 @@ import { colors, radii, spacing, typography } from '../theme';
 
 export interface StepIndicatorProps {
   steps: string[];
-  // Zero-based index of the step the user is on.
   currentStep: number;
   style?: StyleProp<ViewStyle>;
 }
 
-// Numbered progress bar for the booking flow (Details → Payment → Confirm).
 export const StepIndicator: React.FC<StepIndicatorProps> = ({ steps, currentStep, style }) => {
   return (
     <View style={[styles.container, style]}>
-      {/* One line runs behind all circles, from the first center to the last. */}
       <View style={styles.connector} />
       {steps.map((label, index) => {
         const isActive = index <= currentStep;

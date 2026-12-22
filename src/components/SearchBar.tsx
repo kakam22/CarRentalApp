@@ -16,7 +16,6 @@ export interface SearchBarProps {
   subtitle?: string;
   onPress?: () => void;
   onFilterPress?: () => void;
-  /** With onChangeText the title becomes a text field (FR-3.3 search); title is its placeholder */
   value?: string;
   onChangeText?: (text: string) => void;
   style?: StyleProp<ViewStyle>;
@@ -69,7 +68,6 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         </Text>
       </View>
 
-      {/* Only shown when it does something */}
       {filterAction ? (
         <Pressable
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
