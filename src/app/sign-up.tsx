@@ -11,15 +11,17 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { AuthError } from '../services/authService';
+import { isReturningToPayment, leaveAuthScreen, RETURN_TO_PAYMENT } from '../services/authReturn';
 import { colors, radii, spacing, typography } from '../theme';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function SignUpScreen() {
   const { signUp } = useAuth();
+  const returning = isReturningToPayment(useLocalSearchParams<{ returnTo?: string }>());
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -55,7 +57,7 @@ export default function SignUpScreen() {
     setLoading(true);
     try {
       await signUp(firstName.trim(), lastName.trim(), email.trim(), password);
-      router.replace('/(tabs)/search');
+      leaveAuthScreen(returning);
     } catch (e: any) {
       setError(e instanceof AuthError ? e.message : 'Registration failed. Please try again.');
     } finally {
@@ -167,7 +169,11 @@ export default function SignUpScreen() {
 
           <Pressable
             style={styles.loginLink}
-            onPress={() => router.back()}
+            onPress={() =>
+              returning
+                ? router.replace({ pathname: '/', params: RETURN_TO_PAYMENT })
+                : router.back()
+            }
             disabled={loading}
           >
             <Text style={styles.mutedText}>
