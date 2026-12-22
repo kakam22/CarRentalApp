@@ -16,6 +16,7 @@ import { Divider, Header, InfoRow, PrimaryButton, SectionTitle, StepIndicator } 
 import { useAuth } from '../context/AuthContext';
 import { vehicleService } from '../services/vehicleService';
 import { BookingProgress, runBooking } from '../services/bookingFlow';
+import { RETURN_TO_PAYMENT } from '../services/authReturn';
 import { isNetworkError } from '../services/syncQueue';
 import { useSync } from '../context/SyncContext';
 import { formatDKK, rentalTotal, vatIncluded } from '../services/price';
@@ -50,7 +51,9 @@ export default function PaymentScreen() {
   const [submitting, setSubmitting] = useState(false);
 
   const [method, setMethod] = useState<CheckoutMethod>('card');
-  const [mobilePayPhone, setMobilePayPhone] = useState(user?.phone ?? '');
+  // Uses the phone number from the profile until the user types another one
+  const [typedPhone, setMobilePayPhone] = useState<string | null>(null);
+  const mobilePayPhone = typedPhone ?? user?.phone ?? '';
   const [formError, setFormError] = useState<string | null>(null);
 
   // Form fields
@@ -112,11 +115,11 @@ export default function PaymentScreen() {
           { text: 'Cancel', style: 'cancel' },
           {
             text: 'Log In',
-            onPress: () => router.push('/'),
+            onPress: () => router.push({ pathname: '/', params: RETURN_TO_PAYMENT }),
           },
           {
             text: 'Sign Up',
-            onPress: () => router.push('/sign-up'),
+            onPress: () => router.push({ pathname: '/sign-up', params: RETURN_TO_PAYMENT }),
           },
         ]
       );

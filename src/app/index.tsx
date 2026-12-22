@@ -1,15 +1,17 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { AuthError } from '../services/authService';
+import { isReturningToPayment, leaveAuthScreen, RETURN_TO_PAYMENT } from '../services/authReturn';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Credentials are authenticated against the backend /auth/login endpoint.
 export default function LoginScreen() {
   const { user, logIn, continueAsGuest } = useAuth();
+  const returning = isReturningToPayment(useLocalSearchParams<{ returnTo?: string }>());
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -32,7 +34,7 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       await logIn(email, password);
-      router.replace('/(tabs)/search');
+      leaveAuthScreen(returning);
     } catch (e) {
       setError(e instanceof AuthError ? e.message : 'Something went wrong. Please try again.');
     } finally {
@@ -42,7 +44,7 @@ export default function LoginScreen() {
 
   const handleGuest = () => {
     continueAsGuest();
-    router.replace('/(tabs)/search');
+    leaveAuthScreen(returning);
   };
 
   const onChangeEmail = (text: string) => {
@@ -57,7 +59,8 @@ export default function LoginScreen() {
   const handleSocial = (provider: string) => {
     Alert.alert(`${provider} login`, 'Coming soon.');
   };
-  if (user) return <Redirect href="/(tabs)/search" />;
+  // A guest who comes from the payment screen must be able to log in here
+  if (user && !returning) return <Redirect href="/(tabs)/search" />;
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
@@ -130,7 +133,11 @@ export default function LoginScreen() {
           </Pressable>
           <Pressable
             style={({ pressed }) => [styles.button, styles.secondaryButton, pressed && styles.pressed]}
-            onPress={() => router.push('/sign-up')}
+            onPress={() =>
+              returning
+                ? router.replace({ pathname: '/sign-up', params: RETURN_TO_PAYMENT })
+                : router.push('/sign-up')
+            }
             disabled={loading}
           >
             <Text style={styles.secondaryButtonText}>Sign Up</Text>
