@@ -27,7 +27,6 @@ export default function BookingConfirmationPage({
   onViewTrip,
   onDone,
 }: Props) {
-  // FR-4.1: share the receipt as text, so it can be saved, mailed or printed as proof of purchase
   const handleShare = () => {
     const message = buildReceiptText({
       receiptNo, bookingId, paidOn, paymentMethod, vehicle, pickupDate, pickupLocation,
@@ -88,7 +87,6 @@ export default function BookingConfirmationPage({
 
         </View>
 
-        {/* Receipt card (FR-4.1) */}
         <View style={styles.card} accessibilityLabel="Receipt">
           <Text style={styles.cardTitle}>Receipt</Text>
           <View style={styles.divider} />

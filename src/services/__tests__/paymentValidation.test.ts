@@ -6,7 +6,7 @@ const validCard = {
   expiry: '12/27',
   cvv: '123',
 };
-const today = new Date(2026, 11, 17); // 17 December 2026
+const today = new Date(2026, 11, 17);
 
 describe('validateCard', () => {
   it('accepts a complete card', () => {

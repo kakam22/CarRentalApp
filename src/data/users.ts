@@ -1,4 +1,3 @@
-// dummy users used until the backend exists
 export type User = {
   id: string;
   name: string;

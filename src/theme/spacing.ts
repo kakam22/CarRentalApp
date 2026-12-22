@@ -11,7 +11,9 @@ export const spacing = {
   heroHeight: 360,
   detailsImageHeight: 200,
   cardImageSize: 100,
+  cardImageWidth: 140,
   tripImageSize: 72,
+  tripImageWidth: 100,
   buttonHeight: 56,
 } as const;
 

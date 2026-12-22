@@ -50,7 +50,6 @@ describe('TripDetailsScreen booking dates (FR-1.1)', () => {
     expect(screen.getByText('3 days')).toBeTruthy();
     expect(screen.getByText(/^Today, /)).toBeTruthy();
     expect(screen.getByText('1.050,00 kr.')).toBeTruthy();
-    // pickup cannot go before today
     expect(screen.getByLabelText('Earlier pickup date').props.accessibilityState).toMatchObject({ disabled: true });
   });
 

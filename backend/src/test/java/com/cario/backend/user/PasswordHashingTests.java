@@ -13,10 +13,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * NFR-S1: passwords are stored as BCrypt hashes and login compares against the hash.
- * Seed users (data.sql) have the password "password123". Each test is rolled back.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional

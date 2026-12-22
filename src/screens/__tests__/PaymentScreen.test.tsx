@@ -1,9 +1,10 @@
-// The screen is a route in src/app; its test lives here because every file under src/app becomes a route.
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import PaymentScreen from '../../app/payment';
+import { Alert } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
+import { useSync } from '../../context/SyncContext';
 import { vehicleService } from '../../services/vehicleService';
 import { reservationService } from '../../services/reservationService';
 import { rentalService } from '../../services/rentalService';
@@ -11,6 +12,7 @@ import { paymentService } from '../../services/paymentService';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('../../context/AuthContext', () => ({ useAuth: jest.fn() }));
+jest.mock('../../context/SyncContext', () => ({ useSync: jest.fn() }));
 jest.mock('../../services/vehicleService', () => ({ vehicleService: { getVehicleById: jest.fn() } }));
 jest.mock('../../services/reservationService', () => ({
   reservationService: { createReservation: jest.fn(), confirmReservation: jest.fn() },
@@ -36,6 +38,8 @@ const car = {
   features: [],
 };
 
+const mockEnqueue = jest.fn();
+
 async function renderCheckout() {
   await render(<PaymentScreen />);
   await screen.findByText('Payment Method');
@@ -53,6 +57,37 @@ describe('PaymentScreen payment options (FR-5.1)', () => {
     (rentalService.createRental as jest.Mock).mockResolvedValue({ rentalId: 200 });
     (paymentService.createPayment as jest.Mock).mockResolvedValue({ paymentId: 300 });
     (paymentService.processPayment as jest.Mock).mockResolvedValue({});
+    (useSync as jest.Mock).mockReturnValue({ enqueue: mockEnqueue });
+  });
+
+  it('saves the booking for later when there is no connection', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    (reservationService.confirmReservation as jest.Mock).mockRejectedValue({ status: 0, message: 'Network request failed' });
+    await renderCheckout();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'MobilePay' }));
+    await fireEvent.press(screen.getByText(/with MobilePay$/));
+
+    await waitFor(() => expect(mockEnqueue).toHaveBeenCalled());
+    const queued = mockEnqueue.mock.calls[0][0];
+    expect(queued.kind).toBe('booking');
+    expect(queued.request).toMatchObject({ userId: 1, vehicleId: 2, method: 'MOBILEPAY' });
+    expect(queued.progress).toEqual({ reservationId: 100 });
+    expect(alertSpy.mock.calls[0][0]).toBe('Booking saved');
+    expect(router.replace).not.toHaveBeenCalledWith(expect.objectContaining({ pathname: '/BookingConfirmation' }));
+  });
+
+  it('does not queue errors that a retry cannot fix', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    (reservationService.createReservation as jest.Mock).mockRejectedValue({ status: 409, message: 'Vehicle is not available' });
+    await renderCheckout();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'MobilePay' }));
+    await fireEvent.press(screen.getByText(/with MobilePay$/));
+
+    await waitFor(() => expect(alertSpy).toHaveBeenCalled());
+    expect(mockEnqueue).not.toHaveBeenCalled();
+    expect(alertSpy.mock.calls[0][0]).toBe('Car not available');
   });
 
   it('offers card and MobilePay, with card selected first', async () => {
@@ -105,7 +140,6 @@ describe('PaymentScreen payment options (FR-5.1)', () => {
   it('shows the total in DKK without extra fees', async () => {
     await renderCheckout();
 
-    // Tesla at 950/day x 3 days
     expect(screen.getByText('Pay 2.850,00 kr.')).toBeTruthy();
     expect(screen.queryByText(/Taxes/)).toBeNull();
   });

@@ -21,7 +21,6 @@ export interface SearchScreenProps {
 
 const FILTER_OPTIONS = ['All', 'Economy', 'SUV', 'Luxury', 'Electric', 'Van'];
 
-// FR-3.3 / FE#16: tapping the price chip cycles through these
 type PriceSort = 'none' | 'asc' | 'desc';
 const NEXT_SORT: Record<PriceSort, PriceSort> = { none: 'asc', asc: 'desc', desc: 'none' };
 const SORT_LABEL: Record<PriceSort, string> = {
@@ -48,8 +47,6 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   const [priceSort, setPriceSort] = useState<PriceSort>('none');
   const [failed, setFailed] = useState(false);
 
-  // State is only set inside the promise callbacks, once the request has finished,
-  // so calling this from useEffect does not trigger a synchronous re-render.
   const loadData = useCallback(
     () =>
       Promise.all([
@@ -97,7 +94,6 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
 
   // Filter cars based on selected category and search query
   const filteredCars = cars.filter((car) => {
-    // FR-3.1: only cars that can be booked now (rented, reserved and in-maintenance cars are hidden)
     const isAvailable = !car.status || car.status === 'AVAILABLE';
 
     const matchesFilter =

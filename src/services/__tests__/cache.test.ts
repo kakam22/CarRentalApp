@@ -1,4 +1,3 @@
-// NFR-K1 (offline availability): data already fetched stays available without a network.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fetchWithCache } from '../cache';
 

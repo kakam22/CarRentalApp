@@ -7,7 +7,7 @@ export default function ProfileScreen() {
   const { user, logOut } = useAuth();
 
   const handleSettingPress = (key: SettingKey) => {
-    if (key !== 'personal') return; // other settings are not built yet
+    if (key !== 'personal') return;
     if (!user || user.isGuest) {
       Alert.alert('Log in required', 'Log in or create an account to manage your profile.');
       return;

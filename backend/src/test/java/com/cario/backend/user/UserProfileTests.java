@@ -17,11 +17,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * FR-6.2 (edit profile) and FR-6.3 (delete profile) against the seed data in data.sql:
- * user 1 John Doe owns reservation 1, user 2 is jane@example.com.
- * Each test runs in a transaction that is rolled back, so the seed data stays intact.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional

@@ -17,7 +17,7 @@ import {
   Divider,
   FeatureRow,
   Header,
-  ImagePlaceholder,
+  CarImage,
   InfoRow,
   PrimaryButton,
   SectionTitle,
@@ -27,6 +27,7 @@ import { vehicleService } from '../services/vehicleService';
 import { locationService } from '../services/locationService';
 import { colors, radii, spacing, typography } from '../theme';
 import { formatDKK, rentalTotal, vatIncluded } from '../services/price';
+import { addDays, formatDisplayDate, toISODate } from '../services/bookingDates';
 import { BackendLocation, BookingDetails, Car } from '../types';
 
 export interface CarDetailsScreenProps {
@@ -51,6 +52,7 @@ export const CarDetailsScreen: React.FC<CarDetailsScreenProps> = ({
   const [car, setCar] = useState<Car | null>(propCar ?? null);
   const [location, setLocation] = useState<BackendLocation | null>(null);
   const [loading, setLoading] = useState(!propCar);
+  const [today] = useState(() => toISODate(new Date()));
 
   useEffect(() => {
     let isMounted = true;
@@ -120,8 +122,9 @@ export const CarDetailsScreen: React.FC<CarDetailsScreenProps> = ({
     );
   }
 
-  // Calculate pricing (default 3 days for trip estimate)
   const days = propBooking?.days ?? 3;
+  const previewPickup = propBooking?.pickupDate ?? formatDisplayDate(today);
+  const previewReturn = propBooking?.returnDate ?? formatDisplayDate(addDays(today, days));
   const total = rentalTotal(car.pricePerDay, days);
 
   const locName = location
@@ -145,12 +148,11 @@ export const CarDetailsScreen: React.FC<CarDetailsScreenProps> = ({
       >
         {/* Large Rounded Image Placeholder */}
         <View style={styles.imageContainer}>
-          <ImagePlaceholder
+          <CarImage
+            vehicleId={car.vehicleId ?? Number(car.id)}
+            name={car.name}
             height={spacing.detailsImageHeight}
             borderRadius={radii.card}
-            backgroundColor={colors.surface}
-            text="IMG"
-            textColor={colors.textSecondary}
           />
         </View>
 
@@ -197,7 +199,7 @@ export const CarDetailsScreen: React.FC<CarDetailsScreenProps> = ({
             <Text style={styles.rentalLabel}>Pickup</Text>
             <Text style={styles.rentalLocation}>{locName}</Text>
             <Text style={styles.rentalDateTime}>
-              {propBooking?.pickupDate ?? 'Today'}, 10:00 AM
+              {previewPickup}, 10:00 AM
             </Text>
           </View>
 
@@ -205,7 +207,7 @@ export const CarDetailsScreen: React.FC<CarDetailsScreenProps> = ({
             <Text style={styles.rentalLabel}>Return</Text>
             <Text style={styles.rentalLocation}>{locName}</Text>
             <Text style={styles.rentalDateTime}>
-              {propBooking?.returnDate ?? 'In 3 days'}, 10:00 AM
+              {previewReturn}, 10:00 AM
             </Text>
           </View>
         </View>
@@ -230,6 +232,11 @@ export const CarDetailsScreen: React.FC<CarDetailsScreenProps> = ({
             style={styles.totalRow}
           />
           <InfoRow label="Incl. 25% VAT" value={formatDKK(vatIncluded(total))} />
+          {!propBooking && (
+            <Text style={styles.previewHint}>
+              Example for {days} days from today. You choose your own dates on the next step.
+            </Text>
+          )}
         </View>
 
         {/* Features Section */}
@@ -334,6 +341,12 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontFamily,
     fontSize: typography.sizes.xs,
     color: colors.textSecondary,
+  },
+  previewHint: {
+    fontFamily: typography.fontFamily,
+    fontSize: typography.sizes.xs,
+    color: colors.textSecondary,
+    marginTop: spacing.sm,
   },
   priceBreakdownSection: {
     marginBottom: spacing.md,

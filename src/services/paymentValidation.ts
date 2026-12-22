@@ -1,12 +1,10 @@
-// FR-5.1: checks for the two payment options before anything is sent to the backend.
-// Each function returns an error message, or null when the input is fine.
 
 export type CheckoutMethod = 'card' | 'mobilepay';
 
 export interface CardDetails {
   cardNumber: string;
   cardHolder: string;
-  expiry: string; // MM/YY, spaces allowed
+  expiry: string;
   cvv: string;
 }
 
@@ -20,7 +18,6 @@ export function validateCard(card: CardDetails, now: Date = new Date()): string 
   const expiry = card.expiry.replace(/\s/g, '').match(/^(\d{2})\/(\d{2})$/);
   const month = expiry ? Number(expiry[1]) : 0;
   if (!expiry || month < 1 || month > 12) return 'Please enter the expiry date as MM/YY.';
-  // A card is valid until the end of its expiry month
   const year = 2000 + Number(expiry[2]);
   if (year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth() + 1)) {
     return 'This card has expired.';
@@ -30,8 +27,6 @@ export function validateCard(card: CardDetails, now: Date = new Date()): string 
   return null;
 }
 
-// MobilePay needs the phone number the customer's MobilePay is registered to.
-// Same format as the profile's phone field: 8-20 digits, may start with + and contain spaces.
 export function validateMobilePayPhone(phone: string): string | null {
   if (!/^\+?[0-9 ]{8,20}$/.test(phone.trim())) {
     return 'Please enter the phone number registered with MobilePay.';

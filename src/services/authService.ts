@@ -41,10 +41,9 @@ export interface ProfileChanges {
   firstName: string;
   lastName: string;
   email: string;
-  phone: string; // empty string removes the phone number
+  phone: string;
 }
 
-// FR-6.2: save the edited profile on the backend and return the updated user.
 export async function updateProfile(userId: number, changes: ProfileChanges): Promise<User> {
   try {
     return mapBackendUser(await userService.updateUser(userId, changes));
@@ -59,7 +58,6 @@ export async function updateProfile(userId: number, changes: ProfileChanges): Pr
   }
 }
 
-// FR-6.3: delete the account on the backend.
 export async function deleteAccount(userId: number): Promise<void> {
   try {
     await userService.deleteUser(userId);

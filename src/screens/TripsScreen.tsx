@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View,} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { PrimaryButton, SegmentedControl, TripCard } from '../components';
+import { PrimaryButton, SegmentedControl, SyncStatusList, TripCard } from '../components';
 import { useAuth } from '../context/AuthContext';
+import { useSync } from '../context/SyncContext';
+import { isNetworkError } from '../services/syncQueue';
 import { mapReservationToTrip, reservationService } from '../services/reservationService';
 import { colors, spacing, typography } from '../theme';
 import { Trip, TripPeriod } from '../types';
@@ -25,16 +27,15 @@ export const TripsScreen: React.FC<TripsScreenProps> = ({
   onBrowseCars,
 }) => {
   const { user } = useAuth();
+  const { actions, enqueue, retry, dismiss, completedCount } = useSync();
+  const myActions = actions.filter((a) => a.userId === user?.userId);
   const [period, setPeriod] = useState<TripPeriod>('upcoming');
   const [trips, setTrips] = useState<Trip[]>(propTrips ?? []);
   const [loading, setLoading] = useState(!propTrips);
   const [refreshing, setRefreshing] = useState(false);
   const [failed, setFailed] = useState(false);  
 
-  // State is only set inside the promise callbacks, once the request has finished,
-  // so calling this from useEffect does not trigger a synchronous re-render.
   const loadTrips = useCallback(() => {
-    // every user can only access their own data
     const key = `trips:${user?.userId ?? 'all'}`;
     return fetchWithCache<Trip[]>(key, async () => {
       const reservations =
@@ -62,6 +63,18 @@ export const TripsScreen: React.FC<TripsScreenProps> = ({
       loadTrips();
     }
   }, [propTrips, loadTrips]);
+
+  useEffect(() => {
+    if (completedCount > 0 && !propTrips) loadTrips();
+  }, [completedCount, propTrips, loadTrips]);
+
+  const queueCancel = (reservationId: number, carName: string) =>
+    enqueue({
+      kind: 'cancel',
+      userId: user!.userId!,
+      label: `Cancel booking ${carName} (#${reservationId})`,
+      reservationId,
+    });
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -92,6 +105,11 @@ export const TripsScreen: React.FC<TripsScreenProps> = ({
                 Alert.alert('Success', 'Reservation cancelled.');
                 loadTrips();
               } catch (e: any) {
+                if (isNetworkError(e) && user?.userId) {
+                  await queueCancel(trip.reservationId!, trip.carName);
+                  Alert.alert('Cancellation saved', 'There is no connection right now. The cancellation will be sent automatically.');
+                  return;
+                }
                 Alert.alert('Error', e?.message || 'Failed to cancel reservation');
               }
             },
@@ -103,7 +121,6 @@ export const TripsScreen: React.FC<TripsScreenProps> = ({
 
   const visibleTrips = trips.filter((trip) => trip.period === period);
 
-  // FR-2.2: cancel every upcoming booking at once
   const cancellableTrips = trips.filter(
     (trip) => trip.period === 'upcoming' && trip.reservationId &&
       (trip.status === 'Confirmed' || trip.status === 'Pending')
@@ -113,8 +130,19 @@ export const TripsScreen: React.FC<TripsScreenProps> = ({
     const results = await Promise.allSettled(
       cancellableTrips.map((trip) => reservationService.cancelReservation(trip.reservationId!))
     );
-    const failedCount = results.filter((r) => r.status === 'rejected').length;
-    if (failedCount === 0) {
+    const offline = results
+      .map((r, i) => ({ r, trip: cancellableTrips[i] }))
+      .filter(({ r }) => r.status === 'rejected' && isNetworkError(r.reason));
+    if (user?.userId) {
+      for (const { trip } of offline) await queueCancel(trip.reservationId!, trip.carName);
+    }
+    const failedCount = results.filter((r) => r.status === 'rejected').length - offline.length;
+    if (offline.length > 0 && failedCount === 0) {
+      Alert.alert(
+        'Cancellations saved',
+        `There is no connection right now. ${offline.length} cancellation(s) will be sent automatically.`
+      );
+    } else if (failedCount === 0) {
       Alert.alert('Bookings cancelled', 'All your upcoming bookings have been cancelled.');
     } else {
       Alert.alert(
@@ -140,6 +168,7 @@ export const TripsScreen: React.FC<TripsScreenProps> = ({
     <View style={styles.listHeader}>
       <Text style={styles.title}>My Trips</Text>
       <SegmentedControl options={PERIOD_OPTIONS} value={period} onChange={setPeriod} />
+      <SyncStatusList actions={myActions} onRetry={retry} onDismiss={dismiss} />
       {period === 'upcoming' && cancellableTrips.length > 1 ? (
         <Pressable
           onPress={handleCancelAll}

@@ -33,7 +33,6 @@ export const mapVehicleToCar = (vehicle: BackendVehicle): Car => {
     type: formatVehicleType(vehicle.type),
     pricePerDay: Number(vehicle.dailyRate),
     seats: isVan ? 8 : 5,
-    // FR-3.2: real values from the backend; the old guess is only a fallback
     transmission: vehicle.transmission === 'MANUAL' ? 'Manual' : 'Auto',
     fuel: vehicle.fuel ? capitalize(vehicle.fuel) : isElectric ? 'Electric' : 'Petrol',
     bags: isVan ? 4 : isSuv ? 3 : 2,

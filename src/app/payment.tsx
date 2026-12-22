@@ -15,9 +15,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Divider, Header, InfoRow, PrimaryButton, SectionTitle, StepIndicator } from '../components';
 import { useAuth } from '../context/AuthContext';
 import { vehicleService } from '../services/vehicleService';
-import { reservationService } from '../services/reservationService';
-import { rentalService } from '../services/rentalService';
-import { paymentService } from '../services/paymentService';
+import { BookingProgress, runBooking } from '../services/bookingFlow';
+import { isNetworkError } from '../services/syncQueue';
+import { useSync } from '../context/SyncContext';
 import { formatDKK, rentalTotal, vatIncluded } from '../services/price';
 import { addDays, toISODate } from '../services/bookingDates';
 import { CheckoutMethod, validateCard, validateMobilePayPhone } from '../services/paymentValidation';
@@ -33,6 +33,7 @@ const PAYMENT_OPTIONS = [
 export default function PaymentScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const { enqueue } = useSync();
   const params = useLocalSearchParams<{
     carId?: string;
     pickupLocationId?: string;
@@ -48,7 +49,6 @@ export default function PaymentScreen() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  // FR-5.1: the customer picks card or MobilePay
   const [method, setMethod] = useState<CheckoutMethod>('card');
   const [mobilePayPhone, setMobilePayPhone] = useState(user?.phone ?? '');
   const [formError, setFormError] = useState<string | null>(null);
@@ -68,7 +68,6 @@ export default function PaymentScreen() {
   const pickupLocationName = params.pickupLocationName ?? 'Odense Central, Denmark';
   const returnLocationName = params.returnLocationName ?? 'Odense Central, Denmark';
 
-  // Default dates in YYYY-MM-DD, worked out once on mount so they stay stable across re-renders
   const [defaultDates] = useState(() => {
     const today = toISODate(new Date());
     return { today, threeDaysLater: addDays(today, 3) };
@@ -133,44 +132,21 @@ export default function PaymentScreen() {
     setFormError(error);
     if (error) return;
 
+    const request = {
+      userId: user.userId,
+      vehicleId: car.vehicleId ?? Number(car.id),
+      pickupLocationId,
+      returnLocationId,
+      pickupDate,
+      returnDate,
+      method: method === 'mobilepay' ? ('MOBILEPAY' as const) : ('CREDIT_CARD' as const),
+    };
+    const progress: BookingProgress = {};
+
     setSubmitting(true);
     try {
-      // 1. Create reservation
-      const reservation = await reservationService.createReservation({
-        user: { userId: user.userId },
-        vehicle: { vehicleId: car.vehicleId ?? Number(car.id) },
-        pickupLocation: { locationId: pickupLocationId },
-        returnLocation: { locationId: returnLocationId },
-        pickupDate,
-        returnDate,
-      });
+      const { reservationId, paid } = await runBooking(request, progress);
 
-      if (!reservation.reservationId) {
-        throw new Error('Reservation was created but did not return a valid reservationId.');
-      }
-
-      // 2. Confirm reservation
-      await reservationService.confirmReservation(reservation.reservationId);
-
-      // 3. Create rental
-      const rental = await rentalService.createRental(reservation.reservationId);
-
-      if (!rental.rentalId) {
-        throw new Error('Rental was created but did not return a valid rentalId.');
-      }
-
-      // 4. Create payment
-      // MobilePay is simulated: there is no real MobilePay integration, the payment is approved right away
-      const payment = await paymentService.createPayment(rental.rentalId, {
-        method: method === 'mobilepay' ? 'MOBILEPAY' : 'CREDIT_CARD',
-      });
-
-      // 5. Process payment; the processed payment is what the receipt shows (FR-4.1)
-      const paid = payment.paymentId
-        ? await paymentService.processPayment(payment.paymentId)
-        : payment;
-
-      // 6. Navigate to confirmation with live data
       router.replace({
         pathname: '/BookingConfirmation',
         params: {
@@ -179,10 +155,9 @@ export default function PaymentScreen() {
           pickupLocation: pickupLocationName,
           returnDate: `${returnDate}, 10:00 AM`,
           returnLocation: returnLocationName,
-          bookingId: `RES-${reservation.reservationId}`,
+          bookingId: `RES-${reservationId}`,
           paymentMethod: method === 'mobilepay' ? 'MobilePay' : 'Card',
-          // Receipt: the amount the backend actually charged, not the app's own estimate
-          amountPaid: String(paid.amount ?? payment.amount ?? totalAmount),
+          amountPaid: String(paid.amount ?? totalAmount),
           dailyRate: String(dailyRate),
           rentalDays: String(rentalDays),
           paidOn: paid.paymentDate ?? defaultDates.today,
@@ -191,6 +166,21 @@ export default function PaymentScreen() {
       });
     } catch (error: any) {
       console.error('Booking failed:', error);
+      if (isNetworkError(error)) {
+        await enqueue({
+          kind: 'booking',
+          userId: user.userId,
+          label: `Booking ${car.name}, ${pickupDate} to ${returnDate}`,
+          request,
+          progress,
+        });
+        Alert.alert(
+          'Booking saved',
+          "There is no connection right now. Your booking is saved and will be sent automatically. You can see its status under Trips.",
+          [{ text: 'Go to Trips', onPress: () => router.replace('/(tabs)/trips') }]
+        );
+        return;
+      }
       if (error?.status === 409) {
         Alert.alert('Car not available', 'This car has just been booked. Please choose another car.', [
           { text: 'Find another car', onPress: () => router.replace('/(tabs)/search') },

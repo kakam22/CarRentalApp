@@ -28,7 +28,7 @@ describe('BookingConfirmationPage receipt (FR-4.1)', () => {
 
     expect(screen.getByText('Receipt')).toBeTruthy();
     expect(screen.getByText('350,00 kr. × 3 days')).toBeTruthy();
-    expect(screen.getAllByText('1.050,00 kr.')).toHaveLength(2); // line total and total paid
+    expect(screen.getAllByText('1.050,00 kr.')).toHaveLength(2);
     expect(screen.getByText('210,00 kr.')).toBeTruthy();
     expect(screen.getByText('MobilePay')).toBeTruthy();
     expect(screen.getByText('2026-12-21')).toBeTruthy();
